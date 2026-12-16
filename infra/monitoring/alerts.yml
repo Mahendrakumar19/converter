@@ -1,0 +1,47 @@
+groups:
+  - name: video_localization_enterprise_alerts
+    rules:
+      - alert: LocalizationDatabaseDown
+        expr: localization_dependency_up{dependency="database"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "PostgreSQL database dependency unreachable"
+          description: "NestJS backend reports database dependency down for more than 1 minute."
+
+      - alert: LocalizationRedisDown
+        expr: localization_dependency_up{dependency="redis"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Redis queue dependency unreachable"
+          description: "BullMQ queues cannot reach Redis for more than 1 minute."
+
+      - alert: LocalizationStorageDown
+        expr: localization_dependency_up{dependency="storage"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "S3-compatible object storage unreachable"
+          description: "Object storage HeadBucket check failed for more than 1 minute."
+
+      - alert: LocalizationQueueBacklogHigh
+        expr: sum(localization_queue_jobs{state="waiting"}) by (queue) > 25
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High BullMQ backlog in {{ $labels.queue }}"
+          description: "Queue {{ $labels.queue }} has more than 25 waiting jobs for 5 minutes."
+
+      - alert: LocalizationRepeatedJobFailures
+        expr: sum(localization_queue_jobs{state="failed"}) by (queue) > 5
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Repeated job failures in {{ $labels.queue }}"
+          description: "More than 5 failed jobs recorded in {{ $labels.queue }}."

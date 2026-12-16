@@ -1,0 +1,4 @@
+# Phase 3+ ML dependencies (installed when enabling ASR / Diarization / Demucs)
+faster-whisper==1.1.0
+av==13.1.0
+requests==2.32.3

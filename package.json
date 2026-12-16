@@ -1,0 +1,23 @@
+{
+  "name": "enterprise-video-localization",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Enterprise AI-Powered Multilingual Video Localization & Dubbing SaaS Platform",
+  "workspaces": [
+    "apps/api",
+    "apps/web"
+  ],
+  "scripts": {
+    "dev:api": "npm --workspace=apps/api run start:dev",
+    "dev:web": "npm --workspace=apps/web run dev",
+    "build:api": "npm --workspace=apps/api run build",
+    "build:web": "npm --workspace=apps/web run build",
+    "test:api": "npm --workspace=apps/api run test",
+    "test:web": "npm --workspace=apps/web run test",
+    "lint:api": "npm --workspace=apps/api run lint",
+    "lint:web": "npm --workspace=apps/web run lint",
+    "prisma:generate": "npm --workspace=apps/api run prisma:generate",
+    "prisma:migrate": "npm --workspace=apps/api run prisma:migrate:deploy",
+    "prisma:seed": "npm --workspace=apps/api run prisma:seed"
+  }
+}

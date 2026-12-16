@@ -1,0 +1,654 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum MediaAssetStatus {
+  PENDING
+  UPLOADING
+  UPLOADED
+  VALIDATING
+  EXTRACTING_AUDIO
+  COMPLETED
+  FAILED
+  RETRYING
+  CANCELED
+}
+
+enum WorkflowStatus {
+  PENDING
+  QUEUED
+  VALIDATING
+  EXTRACTING_AUDIO
+  DOWNLOADING_AUDIO
+  DETECTING_LANGUAGE
+  TRANSCRIBING
+  SAVING_TRANSCRIPT
+  LOADING_TRANSCRIPT
+  PREPARING_CONTEXT
+  TRANSLATING
+  VALIDATING_TRANSLATION
+  SAVING_TRANSLATION
+  COMPLETED
+  FAILED
+  RETRYING
+  CANCELED
+  CANCELLED
+}
+
+enum WorkflowTaskStatus {
+  PENDING
+  RUNNING
+  COMPLETED
+  FAILED
+  RETRYING
+  CANCELED
+}
+
+enum TranscriptStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+enum TranslationStatus {
+  PENDING
+  QUEUED
+  LOADING_TRANSCRIPT
+  PREPARING_CONTEXT
+  TRANSLATING
+  VALIDATING_TRANSLATION
+  SAVING_TRANSLATION
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+enum TranslationSegmentStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  FLAGGED
+}
+
+enum ReviewStatus {
+  PENDING_REVIEW
+  IN_REVIEW
+  APPROVED
+  REJECTED
+  NEEDS_REVISION
+}
+
+model Organization {
+  id            String   @id @default(uuid()) @db.Uuid
+  name          String   @db.VarChar(160)
+  slug          String   @unique @db.VarChar(120)
+  planTier      String   @default("enterprise") @map("plan_tier") @db.VarChar(40)
+  status        String   @default("ACTIVE") @db.VarChar(32)
+  settings      Json     @default("{}")
+  retentionDays Int      @default(365) @map("retention_days")
+  ssoConfig     Json     @default("{}") @map("sso_config")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  members                     OrganizationMember[]
+  roles                       Role[]
+  projects                    Project[]
+  mediaAssets                 MediaAsset[]
+  workflows                   Workflow[]
+  transcripts                 Transcript[]
+  transcriptSegments          TranscriptSegment[]
+  translations                Translation[]
+  translationSegments         TranslationSegment[]
+  auditLogs                   AuditLog[]
+  sessions                    UserSession[]
+  invitations                 OrganizationInvitation[]
+  projectMembers              ProjectMember[]
+  glossaryEntries             GlossaryEntry[]
+  translationSegmentRevisions TranslationSegmentRevision[]
+  translationComments         TranslationComment[]
+  usageRecords                UsageRecord[]
+
+  @@map("organizations")
+}
+
+model User {
+  id                  String    @id @default(uuid()) @db.Uuid
+  email               String    @unique @db.VarChar(255)
+  fullName            String    @map("full_name") @db.VarChar(160)
+  passwordHash        String    @map("password_hash") @db.VarChar(255)
+  oidcSubject         String?   @map("oidc_subject") @db.VarChar(255)
+  isSuperAdmin        Boolean   @default(false) @map("is_super_admin")
+  status              String    @default("ACTIVE") @db.VarChar(32)
+  emailVerifiedAt     DateTime? @map("email_verified_at") @db.Timestamptz(6)
+  failedLoginAttempts Int       @default(0) @map("failed_login_attempts")
+  lockedUntil         DateTime? @map("locked_until") @db.Timestamptz(6)
+  lastLoginAt         DateTime? @map("last_login_at") @db.Timestamptz(6)
+  lastActiveOrgId     String?   @map("last_active_org_id") @db.Uuid
+  createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  memberships                 OrganizationMember[]
+  projects                    Project[]
+  mediaAssets                 MediaAsset[]
+  auditLogs                   AuditLog[]
+  sessions                    UserSession[]
+  authTokens                  AuthToken[]
+  sentInvitations             OrganizationInvitation[]
+  projectMemberships          ProjectMember[]
+  glossaryEntries             GlossaryEntry[]
+  translationRevisions        TranslationSegmentRevision[]
+  translationComments         TranslationComment[]
+  createdTranslations         Translation[]                @relation("TranslationCreator")
+  reviewedTranslations        Translation[]                @relation("TranslationReviewer")
+  reviewedTranslationSegments TranslationSegment[]         @relation("SegmentReviewer")
+  usageRecords                UsageRecord[]
+
+  @@map("users")
+}
+
+model Role {
+  id             String  @id @default(uuid()) @db.Uuid
+  organizationId String? @map("organization_id") @db.Uuid
+  name           String  @db.VarChar(80)
+  description    String? @db.Text
+  isSystem       Boolean @default(false) @map("is_system")
+
+  organization Organization?            @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  permissions  RolePermission[]
+  members      OrganizationMember[]
+  invitations  OrganizationInvitation[]
+
+  @@unique([organizationId, name])
+  @@map("roles")
+}
+
+model Permission {
+  id       String @id @default(uuid()) @db.Uuid
+  code     String @unique @db.VarChar(100)
+  resource String @db.VarChar(60)
+  action   String @db.VarChar(60)
+
+  roles RolePermission[]
+
+  @@map("permissions")
+}
+
+model RolePermission {
+  roleId       String @map("role_id") @db.Uuid
+  permissionId String @map("permission_id") @db.Uuid
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+model OrganizationMember {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  userId         String   @map("user_id") @db.Uuid
+  roleId         String   @map("role_id") @db.Uuid
+  joinedAt       DateTime @default(now()) @map("joined_at") @db.Timestamptz(6)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role         Role         @relation(fields: [roleId], references: [id], onDelete: Restrict)
+
+  @@unique([organizationId, userId])
+  @@index([userId])
+  @@map("organization_members")
+}
+
+model Language {
+  code                String  @id @db.VarChar(16)
+  name                String  @db.VarChar(80)
+  nativeName          String  @map("native_name") @db.VarChar(80)
+  isRtl               Boolean @default(false) @map("is_rtl")
+  supportsAsr         Boolean @default(true) @map("supports_asr")
+  supportsTranslation Boolean @default(true) @map("supports_translation")
+  supportsTts         Boolean @default(false) @map("supports_tts")
+  isActive            Boolean @default(true) @map("is_active")
+
+  @@map("languages")
+}
+
+model Project {
+  id                    String   @id @default(uuid()) @db.Uuid
+  organizationId        String   @map("organization_id") @db.Uuid
+  createdBy             String   @map("created_by") @db.Uuid
+  name                  String   @db.VarChar(160)
+  description           String?  @db.Text
+  defaultSourceLanguage String   @default("en") @map("default_source_language") @db.VarChar(16)
+  glossary              Json     @default("{}")
+  status                String   @default("ACTIVE") @db.VarChar(32)
+  createdAt             DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  organization    Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  creator         User            @relation(fields: [createdBy], references: [id], onDelete: Restrict)
+  mediaAssets     MediaAsset[]
+  workflows       Workflow[]
+  transcripts     Transcript[]
+  translations    Translation[]
+  members         ProjectMember[]
+  glossaryEntries GlossaryEntry[]
+  usageRecords    UsageRecord[]
+
+  @@index([organizationId, createdAt])
+  @@map("projects")
+}
+
+model MediaAsset {
+  id                       String           @id @default(uuid()) @db.Uuid
+  organizationId           String           @map("organization_id") @db.Uuid
+  projectId                String           @map("project_id") @db.Uuid
+  originalFilename         String           @map("original_filename") @db.VarChar(255)
+  storedFilename           String           @map("stored_filename") @db.VarChar(255)
+  mimeType                 String           @map("mime_type") @db.VarChar(120)
+  fileExtension            String           @map("file_extension") @db.VarChar(20)
+  fileSizeBytes            BigInt           @map("file_size_bytes")
+  durationSeconds          Float?           @map("duration_seconds")
+  width                    Int?
+  height                   Int?
+  frameRate                Float?           @map("frame_rate")
+  videoCodec               String?          @map("video_codec") @db.VarChar(64)
+  audioCodec               String?          @map("audio_codec") @db.VarChar(64)
+  storageBucket            String           @map("storage_bucket") @db.VarChar(120)
+  originalStorageKey       String           @map("original_storage_key") @db.VarChar(512)
+  extractedAudioStorageKey String?          @map("extracted_audio_storage_key") @db.VarChar(512)
+  audioSampleRate          Int?             @map("audio_sample_rate")
+  audioChannels            Int?             @map("audio_channels")
+  status                   MediaAssetStatus @default(PENDING)
+  errorMessage             String?          @map("error_message") @db.Text
+  metadata                 Json             @default("{}")
+  createdBy                String           @map("created_by") @db.Uuid
+  createdAt                DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  project      Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  creator      User         @relation(fields: [createdBy], references: [id], onDelete: Restrict)
+  workflows    Workflow[]
+  transcripts  Transcript[]
+
+  @@index([organizationId, projectId, createdAt])
+  @@index([organizationId, status])
+  @@map("media_assets")
+}
+
+model Workflow {
+  id                 String         @id @default(uuid()) @db.Uuid
+  organizationId     String         @map("organization_id") @db.Uuid
+  projectId          String         @map("project_id") @db.Uuid
+  sourceMediaAssetId String         @map("source_media_asset_id") @db.Uuid
+  workflowType       String         @default("MEDIA_INGESTION") @map("workflow_type") @db.VarChar(64)
+  status             WorkflowStatus @default(PENDING)
+  progressPercentage Int            @default(0) @map("progress_percentage")
+  idempotencyKey     String         @unique @map("idempotency_key") @db.VarChar(160)
+  errorCode          String?        @map("error_code") @db.VarChar(80)
+  errorMessage       String?        @map("error_message") @db.Text
+  startedAt          DateTime?      @map("started_at") @db.Timestamptz(6)
+  completedAt        DateTime?      @map("completed_at") @db.Timestamptz(6)
+  createdAt          DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  organization     Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  project          Project        @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  sourceMediaAsset MediaAsset     @relation(fields: [sourceMediaAssetId], references: [id], onDelete: Cascade)
+  tasks            WorkflowTask[]
+  transcript       Transcript?
+  translation      Translation?
+  usageRecords     UsageRecord[]
+
+  @@index([organizationId, sourceMediaAssetId])
+  @@index([organizationId, status])
+  @@map("workflows")
+}
+
+model WorkflowTask {
+  id             String             @id @default(uuid()) @db.Uuid
+  workflowId     String             @map("workflow_id") @db.Uuid
+  taskType       String             @map("task_type") @db.VarChar(64)
+  status         WorkflowTaskStatus @default(PENDING)
+  attempts       Int                @default(0)
+  maxAttempts    Int                @default(3) @map("max_attempts")
+  inputMetadata  Json               @default("{}") @map("input_metadata")
+  outputMetadata Json               @default("{}") @map("output_metadata")
+  errorMessage   String?            @map("error_message") @db.Text
+  startedAt      DateTime?          @map("started_at") @db.Timestamptz(6)
+  completedAt    DateTime?          @map("completed_at") @db.Timestamptz(6)
+  createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  workflow Workflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+
+  @@unique([workflowId, taskType])
+  @@index([workflowId, status])
+  @@map("workflow_tasks")
+}
+
+model Transcript {
+  id                   String           @id @default(uuid()) @db.Uuid
+  organizationId       String           @map("organization_id") @db.Uuid
+  projectId            String           @map("project_id") @db.Uuid
+  mediaAssetId         String           @map("media_asset_id") @db.Uuid
+  workflowId           String           @unique @map("workflow_id") @db.Uuid
+  languageCode         String           @map("language_code") @db.VarChar(16)
+  detectedLanguage     String           @map("detected_language") @db.VarChar(16)
+  languageName         String           @map("language_name") @db.VarChar(80)
+  languageConfidence   Float?           @map("language_confidence")
+  languageWarning      String?          @map("language_warning") @db.Text
+  modelName            String           @map("model_name") @db.VarChar(120)
+  modelVersion         String           @map("model_version") @db.VarChar(80)
+  status               TranscriptStatus @default(PENDING)
+  fullText             String           @default("") @map("full_text") @db.Text
+  wordCount            Int              @default(0) @map("word_count")
+  durationSeconds      Float?           @map("duration_seconds")
+  processingDurationMs Int?             @map("processing_duration_ms")
+  createdAt            DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  organization Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  project      Project             @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  mediaAsset   MediaAsset          @relation(fields: [mediaAssetId], references: [id], onDelete: Cascade)
+  workflow     Workflow            @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  segments     TranscriptSegment[]
+  translations Translation[]
+
+  @@index([organizationId, mediaAssetId, createdAt])
+  @@map("transcripts")
+}
+
+model TranscriptSegment {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  transcriptId   String   @map("transcript_id") @db.Uuid
+  segmentIndex   Int      @map("segment_index")
+  startTime      Float    @map("start_time")
+  endTime        Float    @map("end_time")
+  text           String   @db.Text
+  confidence     Float?
+  wordsJson      Json     @default("[]") @map("words_json")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  organization        Organization         @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  transcript          Transcript           @relation(fields: [transcriptId], references: [id], onDelete: Cascade)
+  translationSegments TranslationSegment[]
+
+  @@unique([transcriptId, segmentIndex])
+  @@index([organizationId, transcriptId, segmentIndex])
+  @@map("transcript_segments")
+}
+
+model Translation {
+  id                  String            @id @default(uuid()) @db.Uuid
+  organizationId      String            @map("organization_id") @db.Uuid
+  projectId           String            @map("project_id") @db.Uuid
+  sourceTranscriptId  String            @map("source_transcript_id") @db.Uuid
+  workflowId          String?           @unique @map("workflow_id") @db.Uuid
+  createdBy           String?           @map("created_by") @db.Uuid
+  parentTranslationId String?           @map("parent_translation_id") @db.Uuid
+  sourceLanguage      String            @map("source_language") @db.VarChar(16)
+  targetLanguage      String            @map("target_language") @db.VarChar(16)
+  provider            String            @db.VarChar(64)
+  model               String            @db.VarChar(120)
+  version             Int               @default(1)
+  status              TranslationStatus @default(PENDING)
+  reviewStatus        ReviewStatus      @default(PENDING_REVIEW) @map("review_status")
+  reviewedBy          String?           @map("reviewed_by") @db.Uuid
+  reviewedAt          DateTime?         @map("reviewed_at") @db.Timestamptz(6)
+  reviewNotes         String?           @map("review_notes") @db.Text
+  validationSummary   Json              @default("{}") @map("validation_summary")
+  evaluatorModel      String?           @map("evaluator_model") @db.VarChar(120)
+  evaluatedAt         DateTime?         @map("evaluated_at") @db.Timestamptz(6)
+  totalSegments       Int               @default(0) @map("total_segments")
+  completedSegments   Int               @default(0) @map("completed_segments")
+  failedSegments      Int               @default(0) @map("failed_segments")
+  errorCode           String?           @map("error_code") @db.VarChar(80)
+  errorMessage        String?           @map("error_message") @db.Text
+  usageMetadata       Json              @default("{}") @map("usage_metadata")
+  completedAt         DateTime?         @map("completed_at") @db.Timestamptz(6)
+  createdAt           DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  organization      Organization         @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  project           Project              @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  sourceTranscript  Transcript           @relation(fields: [sourceTranscriptId], references: [id], onDelete: Cascade)
+  workflow          Workflow?            @relation(fields: [workflowId], references: [id], onDelete: SetNull)
+  creator           User?                @relation("TranslationCreator", fields: [createdBy], references: [id], onDelete: SetNull)
+  reviewer          User?                @relation("TranslationReviewer", fields: [reviewedBy], references: [id], onDelete: SetNull)
+  parentTranslation Translation?         @relation("TranslationRollback", fields: [parentTranslationId], references: [id], onDelete: SetNull)
+  childTranslations Translation[]        @relation("TranslationRollback")
+  segments          TranslationSegment[]
+  comments          TranslationComment[]
+
+  @@unique([sourceTranscriptId, targetLanguage, version])
+  @@index([organizationId, sourceTranscriptId, targetLanguage])
+  @@index([organizationId, status])
+  @@index([organizationId, reviewStatus])
+  @@map("translations")
+}
+
+model TranslationSegment {
+  id                        String                   @id @default(uuid()) @db.Uuid
+  organizationId            String                   @map("organization_id") @db.Uuid
+  translationId             String                   @map("translation_id") @db.Uuid
+  sourceTranscriptSegmentId String                   @map("source_transcript_segment_id") @db.Uuid
+  segmentIndex              Int                      @map("segment_index")
+  sourceText                String                   @map("source_text") @db.Text
+  aiTranslatedText          String                   @default("") @map("ai_translated_text") @db.Text
+  translatedText            String                   @default("") @map("translated_text") @db.Text
+  startTime                 Float                    @map("start_time")
+  endTime                   Float                    @map("end_time")
+  status                    TranslationSegmentStatus @default(PENDING)
+  reviewStatus              ReviewStatus             @default(PENDING_REVIEW) @map("review_status")
+  flaggedReason             String?                  @map("flagged_reason") @db.Text
+  reviewedBy                String?                  @map("reviewed_by") @db.Uuid
+  reviewedAt                DateTime?                @map("reviewed_at") @db.Timestamptz(6)
+  warningsJson              Json                     @default("[]") @map("warnings_json")
+  validationIssuesJson      Json                     @default("[]") @map("validation_issues_json")
+  errorMessage              String?                  @map("error_message") @db.Text
+  createdAt                 DateTime                 @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                 DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  organization            Organization                 @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  translation             Translation                  @relation(fields: [translationId], references: [id], onDelete: Cascade)
+  sourceTranscriptSegment TranscriptSegment            @relation(fields: [sourceTranscriptSegmentId], references: [id], onDelete: Cascade)
+  reviewer                User?                        @relation("SegmentReviewer", fields: [reviewedBy], references: [id], onDelete: SetNull)
+  revisions               TranslationSegmentRevision[]
+  comments                TranslationComment[]
+
+  @@unique([translationId, segmentIndex])
+  @@index([organizationId, translationId, segmentIndex])
+  @@map("translation_segments")
+}
+
+model UserSession {
+  id               String    @id @default(uuid()) @db.Uuid
+  userId           String    @map("user_id") @db.Uuid
+  activeOrgId      String    @map("active_org_id") @db.Uuid
+  refreshTokenHash String    @unique @map("refresh_token_hash") @db.VarChar(255)
+  userAgent        String?   @map("user_agent") @db.VarChar(255)
+  ipAddress        String?   @map("ip_address") @db.VarChar(64)
+  expiresAt        DateTime  @map("expires_at") @db.Timestamptz(6)
+  revokedAt        DateTime? @map("revoked_at") @db.Timestamptz(6)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [activeOrgId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt])
+  @@index([expiresAt])
+  @@map("user_sessions")
+}
+
+model AuthToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenType String    @map("token_type") @db.VarChar(32)
+  tokenHash String    @unique @map("token_hash") @db.VarChar(255)
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(6)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, tokenType])
+  @@map("auth_tokens")
+}
+
+model OrganizationInvitation {
+  id             String    @id @default(uuid()) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  email          String    @db.VarChar(255)
+  roleId         String    @map("role_id") @db.Uuid
+  invitedBy      String?   @map("invited_by") @db.Uuid
+  tokenHash      String    @unique @map("token_hash") @db.VarChar(255)
+  status         String    @default("PENDING") @db.VarChar(32)
+  expiresAt      DateTime  @map("expires_at") @db.Timestamptz(6)
+  acceptedAt     DateTime? @map("accepted_at") @db.Timestamptz(6)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  role         Role         @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  inviter      User?        @relation(fields: [invitedBy], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, status])
+  @@index([email])
+  @@map("organization_invitations")
+}
+
+model ProjectMember {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  projectId      String   @map("project_id") @db.Uuid
+  userId         String   @map("user_id") @db.Uuid
+  role           String   @default("EDITOR") @db.VarChar(64)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  project      Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, userId])
+  @@index([organizationId, userId])
+  @@map("project_members")
+}
+
+model GlossaryEntry {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  projectId      String?  @map("project_id") @db.Uuid
+  sourceTerm     String   @map("source_term") @db.VarChar(200)
+  preferredTerm  String   @map("preferred_term") @db.VarChar(200)
+  sourceLanguage String   @map("source_language") @db.VarChar(16)
+  targetLanguage String   @map("target_language") @db.VarChar(16)
+  description    String?  @db.Text
+  context        String?  @db.VarChar(300)
+  category       String?  @db.VarChar(80)
+  doNotTranslate Boolean  @default(false) @map("do_not_translate")
+  caseSensitive  Boolean  @default(false) @map("case_sensitive")
+  isActive       Boolean  @default(true) @map("is_active")
+  version        Int      @default(1)
+  createdBy      String?  @map("created_by") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  project      Project?     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  creator      User?        @relation(fields: [createdBy], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, sourceLanguage, targetLanguage, isActive])
+  @@index([projectId, isActive])
+  @@map("glossary_entries")
+}
+
+model TranslationSegmentRevision {
+  id                   String   @id @default(uuid()) @db.Uuid
+  organizationId       String   @map("organization_id") @db.Uuid
+  translationSegmentId String   @map("translation_segment_id") @db.Uuid
+  previousText         String   @map("previous_text") @db.Text
+  newText              String   @map("new_text") @db.Text
+  editedBy             String?  @map("edited_by") @db.Uuid
+  comment              String?  @db.Text
+  createdAt            DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  organization Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  segment      TranslationSegment @relation(fields: [translationSegmentId], references: [id], onDelete: Cascade)
+  editor       User?              @relation(fields: [editedBy], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, translationSegmentId, createdAt])
+  @@map("translation_segment_revisions")
+}
+
+model TranslationComment {
+  id                   String   @id @default(uuid()) @db.Uuid
+  organizationId       String   @map("organization_id") @db.Uuid
+  translationId        String   @map("translation_id") @db.Uuid
+  translationSegmentId String?  @map("translation_segment_id") @db.Uuid
+  authorId             String?  @map("author_id") @db.Uuid
+  body                 String   @db.Text
+  createdAt            DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  organization Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  translation  Translation         @relation(fields: [translationId], references: [id], onDelete: Cascade)
+  segment      TranslationSegment? @relation(fields: [translationSegmentId], references: [id], onDelete: Cascade)
+  author       User?               @relation(fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, translationId, createdAt])
+  @@map("translation_comments")
+}
+
+model UsageRecord {
+  id                   String   @id @default(uuid()) @db.Uuid
+  organizationId       String   @map("organization_id") @db.Uuid
+  projectId            String?  @map("project_id") @db.Uuid
+  userId               String?  @map("user_id") @db.Uuid
+  workflowId           String?  @map("workflow_id") @db.Uuid
+  resourceType         String   @map("resource_type") @db.VarChar(64)
+  operationType        String   @map("operation_type") @db.VarChar(64)
+  quantity             Decimal  @db.Decimal(18, 6)
+  unit                 String   @db.VarChar(32)
+  provider             String?  @db.VarChar(64)
+  model                String?  @db.VarChar(120)
+  processingDurationMs Int?     @map("processing_duration_ms")
+  estimatedCostUsd     Decimal? @map("estimated_cost_usd") @db.Decimal(14, 6)
+  actualCostUsd        Decimal? @map("actual_cost_usd") @db.Decimal(14, 6)
+  idempotencyKey       String   @unique @map("idempotency_key") @db.VarChar(200)
+  metadata             Json     @default("{}")
+  createdAt            DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  project      Project?     @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  user         User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+  workflow     Workflow?    @relation(fields: [workflowId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, createdAt])
+  @@index([organizationId, resourceType, operationType])
+  @@map("usage_records")
+}
+
+model AuditLog {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  userId         String?  @map("user_id") @db.Uuid
+  action         String   @db.VarChar(100)
+  resourceType   String   @map("resource_type") @db.VarChar(80)
+  resourceId     String?  @map("resource_id") @db.Uuid
+  ipAddress      String?  @map("ip_address") @db.VarChar(64)
+  metadata       Json     @default("{}")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, createdAt])
+  @@map("audit_logs")
+}

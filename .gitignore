@@ -1,0 +1,46 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Environment & Secrets
+.env
+.env.local
+.env.*.local
+
+# Build outputs
+dist/
+build/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+
+# Local media / storage / model caches / DB backups
+storage/
+uploads/
+tmp/
+models/
+backups/
+*.dump
+*.mp4
+*.mov
+*.mkv
+*.wav
+*.mp3
+*.srt
+*.vtt
+
+# Logs & OS
+logs/
+*.log
+.DS_Store
+Thumbs.db

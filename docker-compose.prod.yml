@@ -1,0 +1,9 @@
+# Production override: removes host port exposures for internal PostgreSQL, Redis, and AI Engine.
+# Usage: docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+services:
+  postgres:
+    ports: !reset []
+  redis:
+    ports: !reset []
+  ai-engine:
+    ports: !reset []
