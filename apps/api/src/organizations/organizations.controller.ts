@@ -24,6 +24,7 @@ import {
   AcceptInvitationDto,
   CreateRoleDto,
   InviteMemberDto,
+  UpdateAiKeysDto,
   UpdateMemberRoleDto,
   UpdateOrganizationDto,
   UpdateRetentionDto,
@@ -254,5 +255,23 @@ export class OrganizationsController {
   acceptInvitation(@Body() dto: AcceptInvitationDto, @Req() req: Request) {
     const maybeUser = (req as Request & { user?: AuthenticatedUser }).user;
     return this.organizationsService.acceptInvitation(dto, maybeUser, req.ip);
+  }
+
+  @Get('ai-keys')
+  @UseGuards(JwtAuthGuard, TenantGuard, PermissionsGuard)
+  @RequirePermissions('org:read')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Get configured AI dubbing provider key status' })
+  getAiKeys(@CurrentUser() user: AuthenticatedUser) {
+    return this.organizationsService.getAiKeys(user.organizationId);
+  }
+
+  @Patch('ai-keys')
+  @UseGuards(JwtAuthGuard, TenantGuard, PermissionsGuard)
+  @RequirePermissions('org:manage')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Update AI dubbing provider keys without redeploying' })
+  updateAiKeys(@CurrentUser() user: AuthenticatedUser, @Body() dto: UpdateAiKeysDto) {
+    return this.organizationsService.updateAiKeys(user.organizationId, dto);
   }
 }

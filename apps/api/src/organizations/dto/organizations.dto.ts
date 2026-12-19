@@ -100,3 +100,29 @@ export class CreateRoleDto {
   @IsString({ each: true })
   permissionCodes!: string[];
 }
+
+export class UpdateAiKeysDto {
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
+  elevenlabsApiKey?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
+  sarvamApiKey?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  indicf5ApiUrl?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  reviewedDubbingProvider?: string;
+}

@@ -46,6 +46,10 @@ class RenderRequest(BaseModel):
     language: str
     duration: float = Field(gt=0)
     cues: list[Cue] = Field(min_length=1)
+    elevenlabs_api_key: str | None = None
+    sarvam_api_key: str | None = None
+    indicf5_api_url: str | None = None
+    reviewed_dubbing_provider: str | None = None
 
 
 def _timestamp(seconds: float) -> str:
@@ -275,6 +279,18 @@ def _render(payload: RenderRequest, settings: Settings, folder: Path) -> None:
 
 @router.post("/render")
 def render(payload: RenderRequest, settings: Settings = Depends(get_settings)) -> dict:
+    overrides = {
+        k: v.strip()
+        for k, v in {
+            "elevenlabs_api_key": payload.elevenlabs_api_key,
+            "sarvam_api_key": payload.sarvam_api_key,
+            "indicf5_api_url": payload.indicf5_api_url,
+            "reviewed_dubbing_provider": payload.reviewed_dubbing_provider,
+        }.items()
+        if isinstance(v, str) and v.strip()
+    }
+    if overrides:
+        settings = settings.model_copy(update=overrides)
     if payload.language not in LANGUAGES:
         raise HTTPException(400, "Unsupported reviewed dubbing language.")
     if not _resolve_providers(settings):

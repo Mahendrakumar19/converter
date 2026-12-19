@@ -859,4 +859,41 @@ export class OrganizationsService {
       roleName: invitation.role.name,
     };
   }
+
+  async getAiKeys(organizationId: string) {
+    const org = await this.prisma.organization.findUnique({
+      where: { id: organizationId },
+      select: { settings: true },
+    });
+    const settings = (org?.settings && typeof org.settings === 'object' ? org.settings : {}) as Record<string, unknown>;
+    const aiKeys = (settings.aiKeys && typeof settings.aiKeys === 'object' ? settings.aiKeys : {}) as Record<string, string>;
+    return {
+      elevenlabsConfigured: Boolean(aiKeys.elevenlabsApiKey?.trim() || process.env.ELEVENLABS_API_KEY?.trim()),
+      sarvamConfigured: Boolean(aiKeys.sarvamApiKey?.trim() || process.env.SARVAM_API_KEY?.trim()),
+      indicf5ApiUrl: aiKeys.indicf5ApiUrl ?? process.env.INDICF5_API_URL ?? '',
+      reviewedDubbingProvider: aiKeys.reviewedDubbingProvider ?? process.env.REVIEWED_DUBBING_PROVIDER ?? 'auto',
+    };
+  }
+
+  async updateAiKeys(
+    organizationId: string,
+    dto: { elevenlabsApiKey?: string; sarvamApiKey?: string; indicf5ApiUrl?: string; reviewedDubbingProvider?: string },
+  ) {
+    const org = await this.prisma.organization.findUnique({
+      where: { id: organizationId },
+      select: { settings: true },
+    });
+    const settings = (org?.settings && typeof org.settings === 'object' ? { ...org.settings } : {}) as Record<string, unknown>;
+    const current = (settings.aiKeys && typeof settings.aiKeys === 'object' ? { ...(settings.aiKeys as Record<string, string>) } : {});
+    if (dto.elevenlabsApiKey?.trim()) current.elevenlabsApiKey = dto.elevenlabsApiKey.trim();
+    if (dto.sarvamApiKey?.trim()) current.sarvamApiKey = dto.sarvamApiKey.trim();
+    if (dto.indicf5ApiUrl !== undefined) current.indicf5ApiUrl = dto.indicf5ApiUrl.trim();
+    if (dto.reviewedDubbingProvider?.trim()) current.reviewedDubbingProvider = dto.reviewedDubbingProvider.trim();
+    settings.aiKeys = current;
+    await this.prisma.organization.update({
+      where: { id: organizationId },
+      data: { settings: settings as Prisma.InputJsonValue },
+    });
+    return this.getAiKeys(organizationId);
+  }
 }

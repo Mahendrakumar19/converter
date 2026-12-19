@@ -98,8 +98,15 @@ export class ReviewedDubbingService {
   }
 
   async create(organizationId: string, userId: string, videoId: string, dto: RenderReviewedDubDto) {
-    if (!reviewedDubbingConfigured()) {
-      throw new ServiceUnavailableException('Configure ElevenLabs or Sarvam for reviewed dubbing.');
+    const org = await this.prisma.organization.findUnique({
+      where: { id: organizationId },
+      select: { settings: true },
+    });
+    const settings = (org?.settings && typeof org.settings === 'object' ? org.settings : {}) as Record<string, unknown>;
+    const aiKeys = (settings.aiKeys && typeof settings.aiKeys === 'object' ? settings.aiKeys : {}) as Record<string, string>;
+    const hasOrgKey = Boolean(aiKeys.elevenlabsApiKey?.trim() || aiKeys.sarvamApiKey?.trim() || aiKeys.indicf5ApiUrl?.trim());
+    if (!reviewedDubbingConfigured() && !hasOrgKey) {
+      throw new ServiceUnavailableException('Configure ElevenLabs, Sarvam, or IndicF5 in .env or AI Provider Keys settings.');
     }
     const { asset, transcript } = await this.source(organizationId, videoId, dto.target);
     const automatic = await this.prisma.dubbingJob.findUnique({
@@ -194,6 +201,12 @@ export class ReviewedDubProcessor extends WorkerHost {
     await this.prisma.reviewedDub.update({ where: { id: job.id }, data: { status: 'RENDERING' } });
     let message = 'Reviewed dubbing failed. Check the reviewed lines and try again.';
     try {
+      const org = await this.prisma.organization.findUnique({
+        where: { id: asset.organizationId },
+        select: { settings: true },
+      });
+      const settings = (org?.settings && typeof org.settings === 'object' ? org.settings : {}) as Record<string, unknown>;
+      const aiKeys = (settings.aiKeys && typeof settings.aiKeys === 'object' ? settings.aiKeys : {}) as Record<string, string>;
       const token = this.config.getOrThrow<string>('aiEngine.internalToken');
       const response = await fetch(`${this.config.getOrThrow<string>('aiEngine.url')}/internal/reviewed-dubbing/render`, {
         method: 'POST',
@@ -206,6 +219,10 @@ export class ReviewedDubProcessor extends WorkerHost {
           language: `${job.target === 'or' ? 'od' : job.target}-IN`,
           duration: asset.durationSeconds,
           cues: job.script,
+          ...(aiKeys.elevenlabsApiKey?.trim() ? { elevenlabs_api_key: aiKeys.elevenlabsApiKey.trim() } : {}),
+          ...(aiKeys.sarvamApiKey?.trim() ? { sarvam_api_key: aiKeys.sarvamApiKey.trim() } : {}),
+          ...(aiKeys.indicf5ApiUrl?.trim() ? { indicf5_api_url: aiKeys.indicf5ApiUrl.trim() } : {}),
+          ...(aiKeys.reviewedDubbingProvider?.trim() ? { reviewed_dubbing_provider: aiKeys.reviewedDubbingProvider.trim() } : {}),
         }),
         signal: AbortSignal.timeout(30 * 60_000),
       });

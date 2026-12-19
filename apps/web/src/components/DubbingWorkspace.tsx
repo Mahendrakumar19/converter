@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ComponentProps } from 'react';
 import { AudioLines, Download, Film, Languages } from 'lucide-react';
+import { AiKeysPanel } from '@/components/AiKeysPanel';
 import { DubbingStudio } from '@/components/DubbingStudio';
 import {
   apiClient,
@@ -25,6 +26,9 @@ export function DubbingWorkspace(props: ComponentProps<typeof DubbingStudio>) {
   const activeMode = mixedSource ? 'reviewed' : mode;
   return (
     <section className="studio-panel overflow-hidden">
+      <div className="p-4 pb-0 sm:px-5">
+        <AiKeysPanel />
+      </div>
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 bg-slate-950/45 p-4 sm:px-5">
         <h2 className="flex items-center gap-2.5 text-lg font-semibold tracking-tight text-foreground">
           <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-indigo-950 text-indigo-300">
