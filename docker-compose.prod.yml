@@ -8,4 +8,5 @@ services:
   ai-engine:
     ports: !reset []
   minio:
-    ports: !reset []
+    ports: !reset
+      - "9001:9000"
