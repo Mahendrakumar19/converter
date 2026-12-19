@@ -44,7 +44,7 @@ const ACTIVE_STATUSES = new Set([
 ]);
 
 type DashboardTab =
-  'workspace' | 'glossary' | 'team' | 'usage' | 'audit' | 'security';
+  'workspace' | 'glossary' | 'team' | 'usage' | 'audit' | 'security' | 'apikeys';
 
 export default function DashboardPage() {
   const [token, setToken] = useState<string | null>(null);
