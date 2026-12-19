@@ -131,7 +131,7 @@ export function GlossaryManager({
         <div className="flex items-center gap-2.5">
           <BookOpen className="h-5 w-5 text-indigo-400" />
           <div>
-            <h2 className="text-base font-semibold text-white">
+            <h2 className="text-base font-semibold text-foreground">
               Organization & Project Terminology Glossary
             </h2>
             <p className="text-xs text-slate-400">
@@ -185,7 +185,7 @@ export function GlossaryManager({
             value={csvText}
             onChange={(e) => setCsvText(e.target.value)}
             placeholder={'Cloud Computing,क्लाउड कंप्यूटिंग,en,hi,false\nFastAPI,FastAPI,en,hi,true'}
-            className="w-full rounded border border-slate-700 bg-slate-900 p-2.5 font-mono text-xs text-white"
+            className="w-full rounded border border-slate-700 bg-slate-900 p-2.5 font-mono text-xs text-foreground"
           />
           <button
             type="button"
@@ -208,7 +208,7 @@ export function GlossaryManager({
             placeholder="Source term (e.g. Cloud Computing)"
             value={sourceTerm}
             onChange={(e) => setSourceTerm(e.target.value)}
-            className="rounded border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-white md:col-span-2"
+            className="rounded border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-foreground md:col-span-2"
           />
           <input
             type="text"
@@ -216,13 +216,13 @@ export function GlossaryManager({
             placeholder="Preferred term (e.g. क्लाउड कंप्यूटिंग)"
             value={preferredTerm}
             onChange={(e) => setPreferredTerm(e.target.value)}
-            className="rounded border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-white md:col-span-2"
+            className="rounded border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-foreground md:col-span-2"
           />
           <select
             value={sourceLanguage}
             onChange={(e) => setSourceLanguage(e.target.value)}
             aria-label="Source language"
-            className="rounded border border-slate-700 bg-slate-900 px-2 py-1.5 text-xs text-white"
+            className="rounded border border-slate-700 bg-slate-900 px-2 py-1.5 text-xs text-foreground"
           >
             <option value="en">EN</option>
             <option value="hi">HI</option>
@@ -231,7 +231,7 @@ export function GlossaryManager({
             value={targetLanguage}
             onChange={(e) => setTargetLanguage(e.target.value)}
             aria-label="Target language"
-            className="rounded border border-slate-700 bg-slate-900 px-2 py-1.5 text-xs text-white"
+            className="rounded border border-slate-700 bg-slate-900 px-2 py-1.5 text-xs text-foreground"
           >
             <option value="hi">HI</option>
             <option value="es">ES</option>
@@ -243,7 +243,7 @@ export function GlossaryManager({
             value={projectId}
             onChange={(e) => setProjectId(e.target.value)}
             aria-label="Scope"
-            className="rounded border border-slate-700 bg-slate-900 px-2 py-1.5 text-xs text-white md:col-span-2"
+            className="rounded border border-slate-700 bg-slate-900 px-2 py-1.5 text-xs text-foreground md:col-span-2"
           >
             <option value="">Organization-wide</option>
             {projects.map((p) => (
@@ -257,7 +257,7 @@ export function GlossaryManager({
             placeholder="Context / Usage note"
             value={context}
             onChange={(e) => setContext(e.target.value)}
-            className="rounded border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-white md:col-span-2"
+            className="rounded border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-foreground md:col-span-2"
           />
           <label className="flex items-center gap-2 text-xs text-slate-300">
             <input
@@ -284,7 +284,7 @@ export function GlossaryManager({
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search terminology..."
-          className="w-full rounded-lg border border-slate-700 bg-slate-950 py-1.5 pl-8 pr-3 text-xs text-white"
+          className="w-full rounded-lg border border-slate-700 bg-slate-950 py-1.5 pl-8 pr-3 text-xs text-foreground"
         />
       </div>
 
@@ -308,7 +308,7 @@ export function GlossaryManager({
             <tbody className="divide-y divide-slate-800 bg-slate-950/60">
               {entries.map((entry) => (
                 <tr key={entry.id}>
-                  <td className="px-3 py-2.5 font-medium text-white">
+                  <td className="px-3 py-2.5 font-medium text-foreground">
                     {entry.sourceTerm}
                   </td>
                   <td className="px-3 py-2.5 text-indigo-200">

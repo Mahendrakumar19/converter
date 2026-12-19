@@ -142,8 +142,11 @@ export default (): AppConfig => {
       ),
     },
     translation: {
-      provider: process.env.TRANSLATION_PROVIDER ?? 'ollama',
-      model: process.env.TRANSLATION_MODEL ?? 'qwen2.5:3b',
+      provider: process.env.TRANSLATION_PROVIDER?.trim().toLowerCase() || 'ollama',
+      model:
+        process.env.TRANSLATION_PROVIDER?.trim().toLowerCase() === 'sarvam'
+          ? 'sarvam-translate:v1'
+          : process.env.TRANSLATION_MODEL ?? 'qwen2.5:3b',
       workerConcurrency: parseInt(
         process.env.TRANSLATION_WORKER_CONCURRENCY ?? '2',
         10,

@@ -106,10 +106,8 @@ export function VideoUploader({
       });
 
       setPhase('uploading');
-      const uploadTask = uploadFileWithProgress(
-        init.uploadUrl,
-        file,
-        (pct) => setProgress(pct),
+      const uploadTask = uploadFileWithProgress(init.uploadUrl, file, (pct) =>
+        setProgress(pct),
       );
       abortRef.current = uploadTask.abort;
       await uploadTask.promise;
@@ -146,14 +144,14 @@ export function VideoUploader({
     phase === 'initiating' || phase === 'uploading' || phase === 'completing';
 
   return (
-    <section className="rounded-xl border border-slate-800 bg-slate-900/70 p-6">
+    <section className="studio-panel p-4 sm:p-5">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-sm font-semibold text-white">
-            Video Upload Center
+          <h2 className="text-lg font-semibold tracking-tight text-foreground">
+            Upload a video
           </h2>
           <p className="mt-0.5 text-xs text-slate-400">
-            Direct-to-storage presigned upload (MP4, MOV, MKV up to 2 GB).
+            MP4, MOV, or MKV up to 2 GB.
           </p>
         </div>
       </div>
@@ -169,18 +167,17 @@ export function VideoUploader({
           setDragActive(false);
           handleFileSelected(e.dataTransfer.files?.[0]);
         }}
-        className={`mt-4 flex flex-col items-center justify-center rounded-xl border-2 border-dashed px-6 py-8 text-center transition ${
+        className={`mt-4 flex flex-col items-center justify-center rounded-xl border border-dashed px-4 py-8 text-center transition ${
           dragActive
             ? 'border-indigo-500 bg-indigo-950/30'
             : 'border-slate-700 bg-slate-950/60 hover:border-slate-600'
         }`}
       >
-        <UploadCloud className="h-8 w-8 text-indigo-400" />
-        <p className="mt-2 text-sm font-medium text-slate-200">
-          Drag and drop your source video here
-        </p>
-        <p className="mt-1 text-xs text-slate-400">
-          or browse from your computer
+        <span className="grid h-12 w-12 place-items-center rounded-xl bg-indigo-950 text-indigo-300">
+          <UploadCloud className="h-6 w-6" aria-hidden="true" />
+        </span>
+        <p className="mt-3 text-sm font-medium text-slate-200">
+          Drag and drop your video
         </p>
 
         <input
@@ -196,7 +193,7 @@ export function VideoUploader({
           type="button"
           disabled={isBusy}
           onClick={() => fileInputRef.current?.click()}
-          className="mt-4 rounded-lg border border-slate-700 bg-slate-800 px-4 py-2 text-xs font-medium text-white transition hover:bg-slate-700 disabled:opacity-50"
+          className="studio-button-primary mt-4"
         >
           Browse Files
         </button>
@@ -208,7 +205,7 @@ export function VideoUploader({
             <div className="flex items-center gap-3">
               <FileVideo className="h-5 w-5 text-indigo-400" />
               <div>
-                <p className="text-sm font-medium text-white">
+                <p className="text-sm font-medium text-foreground">
                   {selectedFile.name}
                 </p>
                 <p className="text-xs text-slate-400">
@@ -253,9 +250,12 @@ export function VideoUploader({
               <div className="flex items-center justify-between text-xs text-slate-400">
                 <span>
                   {phase === 'initiating' && 'Initiating secure upload...'}
-                  {phase === 'uploading' && `Uploading to storage (${progress}%)`}
-                  {phase === 'completing' && 'Verifying object & starting pipeline...'}
-                  {phase === 'done' && 'Upload completed — media processing queued'}
+                  {phase === 'uploading' &&
+                    `Uploading to storage (${progress}%)`}
+                  {phase === 'completing' &&
+                    'Verifying object & starting pipeline...'}
+                  {phase === 'done' &&
+                    'Upload completed — media processing queued'}
                 </span>
                 <span>{progress}%</span>
               </div>
@@ -279,7 +279,8 @@ export function VideoUploader({
       {phase === 'done' && (
         <div className="mt-3 flex items-center gap-2 rounded-lg border border-emerald-800 bg-emerald-950/40 px-3 py-2 text-xs text-emerald-200">
           <CheckCircle2 className="h-4 w-4 text-emerald-400" />
-          Video uploaded and queued for FFprobe validation and FFmpeg audio extraction.
+          Video uploaded and queued for FFprobe validation and FFmpeg audio
+          extraction.
         </div>
       )}
 

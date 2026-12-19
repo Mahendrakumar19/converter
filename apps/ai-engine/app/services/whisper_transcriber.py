@@ -58,7 +58,7 @@ class WordTimestamp:
     word: str
     start: float
     end: float
-    probability: float
+    probability: float | None
 
 
 @dataclass
@@ -67,7 +67,7 @@ class TranscriptSegmentResult:
     start_time: float
     end_time: float
     text: str
-    confidence: float
+    confidence: float | None
     words: list[WordTimestamp]
 
 
@@ -310,6 +310,7 @@ def transcribe_audio_file(
     settings: Settings,
     manager: WhisperModelManager = model_manager,
     on_stage: Callable[[str], None] | None = None,
+    on_progress: Callable[[int], None] | None = None,
 ) -> TranscriptionResult:
     """Validates audio, runs faster-whisper ASR, and returns ordered segments & word timestamps."""
     normalized_override = validate_language_override(language_override)
@@ -360,12 +361,18 @@ def transcribe_audio_file(
 
         segments: list[TranscriptSegmentResult] = []
         full_text_parts: list[str] = []
+        progress = 0
 
-        for idx, raw_seg in enumerate(segments_iter):
+        for raw_seg in segments_iter:
             seg_start = round(float(raw_seg.start), 3)
             seg_end = round(float(raw_seg.end), 3)
             if seg_end < seg_start:
                 seg_end = seg_start
+            if on_progress and duration > 0:
+                percent = max(0, min(100, int(seg_end / duration * 100)))
+                if percent > progress:
+                    progress = percent
+                    on_progress(progress)
 
             seg_text = (raw_seg.text or "").strip()
             if not seg_text:

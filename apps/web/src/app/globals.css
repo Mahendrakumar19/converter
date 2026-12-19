@@ -1,8 +1,160 @@
+@config "../../tailwind.config.ts";
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-body {
-  background-color: #0b0f17;
-  color: #e5e7eb;
+@layer base {
+  html {
+    color-scheme: dark;
+    --foreground: 255 255 255;
+    --accent: 131 224 201;
+    --accent-hover: 171 239 223;
+    --accent-foreground: 11 18 21;
+    --focus-ring: 131 224 201;
+    --hero-glow: #1a4941;
+    --hero-start: #17282b;
+    --hero-end: #122025;
+    --slate-100: 238 243 244;
+    --slate-200: 222 230 232;
+    --slate-300: 194 205 208;
+    --slate-400: 160 176 182;
+    --slate-500: 117 138 146;
+    --slate-600: 73 96 107;
+    --slate-700: 52 70 79;
+    --slate-800: 34 48 56;
+    --slate-900: 18 29 34;
+    --slate-950: 11 18 21;
+    --indigo-100: 211 248 238;
+    --indigo-200: 171 239 223;
+    --indigo-300: 131 224 201;
+    --indigo-400: 86 201 175;
+    --indigo-500: 40 145 123;
+    --indigo-600: 32 123 104;
+    --indigo-700: 27 115 96;
+    --indigo-800: 22 100 83;
+    --indigo-900: 16 66 56;
+    --indigo-950: 12 48 43;
+    --amber-500: 180 83 9;
+    --amber-600: 180 83 9;
+  }
+
+  html[data-theme='light'] {
+    color-scheme: light;
+    --foreground: 15 39 33;
+    --accent: 21 106 88;
+    --accent-hover: 16 86 71;
+    --accent-foreground: 255 255 255;
+    --focus-ring: 21 106 88;
+    --hero-glow: #c2ebdd;
+    --hero-start: #e3f3ed;
+    --hero-end: #f3faf7;
+    --slate-100: 24 46 41;
+    --slate-200: 35 58 52;
+    --slate-300: 53 75 69;
+    --slate-400: 76 99 92;
+    --slate-500: 89 112 105;
+    --slate-600: 142 166 158;
+    --slate-700: 185 204 198;
+    --slate-800: 219 229 226;
+    --slate-900: 255 255 255;
+    --slate-950: 244 248 247;
+    --indigo-100: 13 70 58;
+    --indigo-200: 15 83 68;
+    --indigo-300: 20 99 81;
+    --indigo-400: 27 110 93;
+    --indigo-500: 18 118 96;
+    --indigo-600: 21 106 88;
+    --indigo-700: 102 164 143;
+    --indigo-800: 161 212 194;
+    --indigo-900: 210 238 226;
+    --indigo-950: 225 245 237;
+    --rose-200: 137 30 50;
+    --rose-300: 157 37 61;
+    --rose-400: 174 39 65;
+    --rose-700: 193 118 134;
+    --rose-800: 227 169 181;
+    --rose-900: 255 223 228;
+    --rose-950: 255 233 237;
+    --emerald-200: 16 86 54;
+    --emerald-300: 19 102 64;
+    --emerald-400: 23 116 73;
+    --emerald-700: 110 184 146;
+    --emerald-800: 153 211 181;
+    --emerald-900: 208 240 223;
+    --emerald-950: 223 247 235;
+    --amber-200: 109 59 8;
+    --amber-300: 126 72 8;
+    --amber-400: 138 83 10;
+    --amber-500: 122 59 8;
+    --amber-600: 146 75 10;
+    --amber-700: 192 143 55;
+    --amber-800: 221 181 99;
+    --amber-900: 251 233 188;
+    --amber-950: 255 245 219;
+    --red-300: 163 42 42;
+    --sky-300: 25 94 132;
+    --sky-800: 153 199 229;
+    --sky-950: 224 243 255;
+    --purple-300: 112 65 159;
+    --purple-800: 198 170 229;
+    --purple-950: 243 235 253;
+    --orange-300: 150 70 16;
+    --orange-800: 234 183 136;
+    --orange-950: 255 237 220;
+  }
+
+  body {
+    background: rgb(var(--slate-950));
+    color: rgb(var(--slate-100));
+    font-family: 'Segoe UI', system-ui, sans-serif;
+  }
+
+  ::selection {
+    background: rgb(var(--accent));
+    color: rgb(var(--accent-foreground));
+  }
+
+  :is(a, button, input, select, textarea):focus-visible {
+    outline: 2px solid rgb(var(--focus-ring));
+    outline-offset: 3px;
+  }
+}
+
+@layer components {
+  .studio-brand {
+    @apply inline-flex items-center gap-3 text-lg font-semibold tracking-tight text-foreground;
+  }
+
+  .studio-mark {
+    @apply grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-accent text-accent-foreground;
+  }
+
+  .studio-panel {
+    @apply rounded-2xl border border-slate-800 bg-slate-900 shadow-sm;
+  }
+
+  .studio-button {
+    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-slate-700 px-3.5 text-sm font-medium text-slate-200 transition hover:border-slate-500 hover:bg-slate-800 disabled:opacity-50;
+  }
+
+  .studio-button-primary {
+    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-accent px-4 text-sm font-semibold text-accent-foreground transition hover:bg-accent-hover disabled:opacity-50;
+  }
+
+  .studio-field {
+    @apply min-h-10 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 text-sm text-slate-100 focus:border-indigo-400;
+  }
+
+  .studio-hero {
+    background:
+      radial-gradient(ellipse at 89% 11%, var(--hero-glow) 0%, transparent 52%),
+      linear-gradient(115deg, var(--hero-start), var(--hero-end));
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
 }

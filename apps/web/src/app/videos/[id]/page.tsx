@@ -17,6 +17,9 @@ import {
 import { ProcessingStatusBadge } from '@/components/ProcessingStatusBadge';
 import { TranscriptViewer } from '@/components/TranscriptViewer';
 import { TranslationStudio } from '@/components/TranslationStudio';
+import { DubbingWorkspace } from '@/components/DubbingWorkspace';
+import { StudioBrand } from '@/components/StudioBrand';
+import { ThemeToggle } from '@/components/ThemeToggle';
 import {
   AuthUser,
   MediaAssetItem,
@@ -67,8 +70,22 @@ const TASK_LABELS: Record<string, string> = {
 
 const SOURCE_LANGUAGE_OPTIONS = [
   { value: 'auto', label: 'Auto-Detect Language' },
+  { value: 'hinglish', label: 'Hinglish (Hindi + English)' },
   { value: 'en', label: 'English (en)' },
   { value: 'hi', label: 'Hindi (hi)' },
+  { value: 'as', label: 'Assamese (as)' },
+  { value: 'bn', label: 'Bengali (bn)' },
+  { value: 'gu', label: 'Gujarati (gu)' },
+  { value: 'kn', label: 'Kannada (kn)' },
+  { value: 'ml', label: 'Malayalam (ml)' },
+  { value: 'mr', label: 'Marathi (mr)' },
+  { value: 'ne', label: 'Nepali (ne)' },
+  { value: 'pa', label: 'Punjabi (pa)' },
+  { value: 'sa', label: 'Sanskrit (sa)' },
+  { value: 'sd', label: 'Sindhi (sd)' },
+  { value: 'ta', label: 'Tamil (ta)' },
+  { value: 'te', label: 'Telugu (te)' },
+  { value: 'ur', label: 'Urdu (ur)' },
   { value: 'es', label: 'Spanish (es)' },
   { value: 'fr', label: 'French (fr)' },
   { value: 'de', label: 'German (de)' },
@@ -108,7 +125,13 @@ export default function VideoDetailPage() {
         const parsed = JSON.parse(savedUser) as AuthUser;
         setUserPermissions(
           parsed.isSuperAdmin
-            ? ['translations:create', 'translations:read', 'translations:edit', 'translations:review', 'translations:approve']
+            ? [
+                'translations:create',
+                'translations:read',
+                'translations:edit',
+                'translations:review',
+                'translations:approve',
+              ]
             : parsed.permissions,
         );
       } catch {
@@ -202,23 +225,28 @@ export default function VideoDetailPage() {
   const isTranscriptionRunning =
     transcriptionWorkflow !== null &&
     ACTIVE_TRANSCRIPTION_STATUSES.has(transcriptionWorkflow.status);
+  const waitingForDecodeProgress =
+    transcriptionWorkflow?.status === 'TRANSCRIBING' &&
+    transcriptionWorkflow.progressPercentage <= 75;
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
+    <div className="min-h-screen text-slate-100">
       <header className="border-b border-slate-800 bg-slate-900/80">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
-          <Link
-            href="/"
-            className="inline-flex items-center gap-2 text-xs font-medium text-indigo-300 hover:text-indigo-200"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            Back to Project Library
+        <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-7">
+          <Link href="/" aria-label="VoxScale home">
+            <StudioBrand />
           </Link>
-          {video && <ProcessingStatusBadge status={video.status} />}
+          <div className="flex flex-wrap items-center gap-2">
+            <ThemeToggle />
+            <Link href="/" className="studio-button">
+              <ArrowLeft className="h-4 w-4" />
+              Back to library
+            </Link>
+          </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl space-y-6 px-6 py-8">
+      <main className="mx-auto max-w-[1280px] space-y-5 px-4 py-5 sm:px-7 sm:py-7">
         {loading ? (
           <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-8 text-center text-sm text-slate-400">
             Loading media asset details...
@@ -234,15 +262,46 @@ export default function VideoDetailPage() {
         ) : (
           video && (
             <>
-              <div className="grid gap-6 lg:grid-cols-3">
-                <section className="rounded-xl border border-slate-800 bg-slate-900/70 p-5 lg:col-span-2">
-                  <div className="flex items-center gap-2.5">
-                    <Film className="h-5 w-5 text-indigo-400" />
-                    <h1 className="truncate text-base font-semibold text-white">
-                      {video.originalFilename}
-                    </h1>
-                  </div>
-
+              <section className="studio-hero rounded-2xl border border-indigo-800/60 p-5 sm:p-7">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-indigo-950 text-indigo-300">
+                    <Film size={18} aria-hidden="true" />
+                  </span>
+                  <ProcessingStatusBadge status={video.status} />
+                </div>
+                <h1 className="mt-3 break-words text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+                  {video.originalFilename}
+                </h1>
+                <nav
+                  aria-label="On this video"
+                  className="mt-4 flex flex-wrap gap-2"
+                >
+                  <a className="studio-button" href="#source-preview">
+                    Preview
+                  </a>
+                  <a className="studio-button" href="#transcription">
+                    Transcription
+                  </a>
+                  {transcript?.status === 'COMPLETED' && authToken && (
+                    <>
+                      <a className="studio-button" href="#translation">
+                        Translation
+                      </a>
+                      <a className="studio-button-primary" href="#dubbing">
+                        Dubbing
+                      </a>
+                    </>
+                  )}
+                </nav>
+              </section>
+              <div
+                id="source-preview"
+                className="grid scroll-mt-4 gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(250px,1fr)]"
+              >
+                <section className="studio-panel min-w-0 overflow-hidden p-3 sm:p-4">
+                  <h2 className="px-1 pb-3 text-sm font-semibold text-foreground">
+                    Source preview
+                  </h2>
                   {video.videoPreviewUrl ? (
                     <video
                       ref={videoRef}
@@ -251,10 +310,10 @@ export default function VideoDetailPage() {
                       onTimeUpdate={(e) =>
                         setCurrentPlaybackTime(e.currentTarget.currentTime)
                       }
-                      className="mt-4 aspect-video w-full rounded-lg border border-slate-800 bg-black"
+                      className="aspect-video w-full rounded-xl bg-black"
                     />
                   ) : (
-                    <div className="mt-4 flex aspect-video items-center justify-center rounded-lg border border-slate-800 bg-slate-950 text-xs text-slate-400">
+                    <div className="flex aspect-video items-center justify-center rounded-xl bg-slate-950 px-4 text-center text-sm text-slate-400">
                       Video preview will appear once upload completes.
                     </div>
                   )}
@@ -270,12 +329,15 @@ export default function VideoDetailPage() {
                   )}
                 </section>
 
-                <section className="space-y-4 rounded-xl border border-slate-800 bg-slate-900/70 p-5">
-                  <h2 className="text-sm font-semibold text-white">
-                    Media Technical Metadata
+                <section className="studio-panel min-w-0 space-y-4 p-4 sm:p-5">
+                  <h2 className="text-base font-semibold tracking-tight text-foreground">
+                    Video details
                   </h2>
-                  <dl className="space-y-2.5 text-xs">
-                    <MetaRow label="Duration" value={formatDuration(video.durationSeconds)} />
+                  <dl className="divide-y divide-slate-800 text-sm [&>div]:py-2">
+                    <MetaRow
+                      label="Duration"
+                      value={formatDuration(video.durationSeconds)}
+                    />
                     <MetaRow
                       label="Resolution"
                       value={
@@ -288,8 +350,14 @@ export default function VideoDetailPage() {
                       label="Frame Rate"
                       value={video.frameRate ? `${video.frameRate} fps` : '—'}
                     />
-                    <MetaRow label="Video Codec" value={video.videoCodec ?? '—'} />
-                    <MetaRow label="Audio Codec" value={video.audioCodec ?? '—'} />
+                    <MetaRow
+                      label="Video Codec"
+                      value={video.videoCodec ?? '—'}
+                    />
+                    <MetaRow
+                      label="Audio Codec"
+                      value={video.audioCodec ?? '—'}
+                    />
                     <MetaRow
                       label="File Size"
                       value={formatBytes(video.fileSizeBytes)}
@@ -308,7 +376,7 @@ export default function VideoDetailPage() {
                     <div className="pt-2">
                       <p className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-emerald-300">
                         <FileAudio className="h-4 w-4" />
-                        Extracted Processing Audio
+                        Original audio
                       </p>
                       <audio
                         controls
@@ -320,14 +388,17 @@ export default function VideoDetailPage() {
                 </section>
               </div>
 
-              <section className="rounded-xl border border-slate-800 bg-slate-900/70 p-5">
+              <section
+                id="transcription"
+                className="studio-panel scroll-mt-4 p-4 sm:p-5"
+              >
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div>
-                    <h2 className="text-sm font-semibold text-white">
-                      AI Speech Recognition (faster-whisper)
+                    <h2 className="text-lg font-semibold tracking-tight text-foreground">
+                      Transcription
                     </h2>
                     <p className="mt-0.5 text-xs text-slate-400">
-                      Generates timestamped transcripts from the extracted 16 kHz WAV audio.
+                      Generate a timestamped transcript from the original audio.
                     </p>
                   </div>
 
@@ -337,7 +408,7 @@ export default function VideoDetailPage() {
                       value={selectedLanguage}
                       disabled={isTranscriptionRunning || startingTranscription}
                       onChange={(e) => setSelectedLanguage(e.target.value)}
-                      className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-white focus:border-indigo-500 focus:outline-none"
+                      className="studio-field w-auto"
                     >
                       {SOURCE_LANGUAGE_OPTIONS.map((opt) => (
                         <option key={opt.value} value={opt.value}>
@@ -354,7 +425,7 @@ export default function VideoDetailPage() {
                         isTranscriptionRunning
                       }
                       onClick={() => void handleStartTranscription()}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-1.5 text-xs font-medium text-white hover:bg-indigo-500 disabled:opacity-50"
+                      className="studio-button-primary"
                     >
                       {startingTranscription || isTranscriptionRunning ? (
                         <>
@@ -391,12 +462,19 @@ export default function VideoDetailPage() {
                         </strong>
                       </span>
                       <span className="font-mono">
-                        {transcriptionWorkflow.progressPercentage}%
+                        {waitingForDecodeProgress
+                          ? 'Decoding audio…'
+                          : `${transcriptionWorkflow.progressPercentage}%`}
                       </span>
                     </div>
-                    <div className="h-2 w-full overflow-hidden rounded-full bg-slate-800">
+                    <div
+                      role="progressbar"
+                      aria-label="Transcription progress"
+                      aria-valuenow={waitingForDecodeProgress ? undefined : transcriptionWorkflow.progressPercentage}
+                      className="h-2 w-full overflow-hidden rounded-full bg-slate-800"
+                    >
                       <div
-                        className={`h-full transition-all ${
+                        className={`h-full transition-all ${waitingForDecodeProgress ? 'motion-safe:animate-pulse' : ''} ${
                           transcriptionWorkflow.status === 'FAILED'
                             ? 'bg-rose-500'
                             : transcriptionWorkflow.status === 'COMPLETED'
@@ -404,7 +482,7 @@ export default function VideoDetailPage() {
                               : 'bg-indigo-500'
                         }`}
                         style={{
-                          width: `${transcriptionWorkflow.progressPercentage}%`,
+                          width: waitingForDecodeProgress ? '100%' : `${transcriptionWorkflow.progressPercentage}%`,
                         }}
                       />
                     </div>
@@ -445,18 +523,35 @@ export default function VideoDetailPage() {
               )}
 
               {transcript && transcript.status === 'COMPLETED' && authToken && (
-                <TranslationStudio
-                  token={authToken}
-                  transcript={transcript}
-                  currentTime={currentPlaybackTime}
-                  permissions={userPermissions}
-                  onSeek={handleSeekVideo}
-                />
+                <div id="translation" className="scroll-mt-4">
+                  <TranslationStudio
+                    token={authToken}
+                    transcript={transcript}
+                    currentTime={currentPlaybackTime}
+                    permissions={userPermissions}
+                    onSeek={handleSeekVideo}
+                  />
+                </div>
               )}
 
-              <section className="rounded-xl border border-slate-800 bg-slate-900/70 p-5">
+              {transcript?.status === 'COMPLETED' && authToken && (
+                <div id="dubbing" className="scroll-mt-4">
+                  <DubbingWorkspace
+                    token={authToken}
+                    videoId={video.id}
+                    source={transcript.detectedLanguage}
+                    mayCreate={
+                      !userPermissions ||
+                      userPermissions.includes('translations:create')
+                    }
+                    originalAudio={video.extractedAudioUrl}
+                  />
+                </div>
+              )}
+
+              <section className="studio-panel p-4 sm:p-5">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-sm font-semibold text-white">
+                  <h2 className="text-sm font-semibold text-foreground">
                     Media Ingestion Pipeline
                   </h2>
                   {video.latestWorkflow && (

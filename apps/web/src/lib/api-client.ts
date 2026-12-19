@@ -118,7 +118,7 @@ export interface WordTimestampItem {
   word: string;
   start: number;
   end: number;
-  probability: number;
+  probability: number | null;
 }
 
 export interface TranscriptSegmentItem {
@@ -491,7 +491,72 @@ async function requestJson<T>(
   return payload as T;
 }
 
+export interface DubJob {
+  id: string;
+  target: string;
+  status: string;
+  progress?: number;
+  downloads?: Array<{ format: string; url: string }>;
+}
+
+export interface ReviewedDubState {
+  latest: { id: string; status: string; error: string | null } | null;
+  downloads: Array<{ format: string; url: string; downloadUrl: string }>;
+}
+
+export interface ReviewedDubLine {
+  id: string;
+  source: string;
+  start: number;
+  end: number;
+  text: string;
+}
+
 export const apiClient = {
+  reviewedDub(token: string, videoId: string, target: string) {
+    return requestJson<ReviewedDubState>(`/videos/${videoId}/reviewed-dubs/${target}`, {}, token);
+  },
+
+  reviewedDubDraft(token: string, videoId: string, target: string) {
+    return requestJson<ReviewedDubLine[]>(`/videos/${videoId}/reviewed-dubs/${target}/draft`, {}, token);
+  },
+
+  renderReviewedDub(token: string, videoId: string, target: string, lines: ReviewedDubLine[]) {
+    return requestJson<{ id: string; status: string }>(
+      `/videos/${videoId}/reviewed-dubs`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ target, consent: true, lines: lines.map(({ id, text }) => ({ id, text })) }),
+      },
+      token,
+    );
+  },
+
+  listDubs(token: string, videoId: string) {
+    return requestJson<{
+      configured: boolean;
+      reviewedConfigured?: boolean;
+      targets: Array<{ code: string; label: string }>;
+      jobs: DubJob[];
+    }>(`/videos/${videoId}/dubs`, {}, token);
+  },
+
+  createDub(token: string, videoId: string, body: {
+    target: string;
+    speakerCount: number;
+    consent: boolean;
+  }) {
+    return requestJson<DubJob>(
+      `/videos/${videoId}/dubs`,
+      { method: 'POST', body: JSON.stringify(body) },
+      token,
+    );
+  },
+
+  getDub(token: string, videoId: string, jobId: string) {
+    return requestJson<DubJob>(`/videos/${videoId}/dubs/${jobId}`, {}, token);
+  },
+
   register(body: {
     email: string;
     fullName: string;

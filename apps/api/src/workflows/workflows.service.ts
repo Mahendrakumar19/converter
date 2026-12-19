@@ -35,9 +35,34 @@ import {
 
 export type WorkflowWithTasks = Workflow & { tasks: WorkflowTask[] };
 
-const SUPPORTED_TRANSLATION_TARGETS = new Set([
+const SARVAM_LANGUAGES = new Set([
   'en',
   'hi',
+  'as',
+  'bn',
+  'brx',
+  'doi',
+  'gu',
+  'kn',
+  'ks',
+  'kok',
+  'mai',
+  'ml',
+  'mni',
+  'mr',
+  'ne',
+  'or',
+  'pa',
+  'sa',
+  'sat',
+  'sd',
+  'ta',
+  'te',
+  'ur',
+]);
+
+const SUPPORTED_TRANSLATION_TARGETS = new Set([
+  ...SARVAM_LANGUAGES,
   'es',
   'fr',
   'de',
@@ -323,14 +348,25 @@ export class WorkflowsService {
 
     const nextVersion = latestExisting ? latestExisting.version + 1 : 1;
     const idempotencyKey = `translation:${transcript.id}:${targetLang}:v${nextVersion}`;
-    const configuredProvider = this.configService.get<string>(
+    const defaultProvider = this.configService.get<string>(
       'translation.provider',
       'ollama',
     );
-    const configuredModel = this.configService.get<string>(
-      'translation.model',
-      'qwen2.5:3b',
-    );
+    const mixedSarvam = sourceLang === 'hinglish' && SARVAM_LANGUAGES.has(targetLang);
+    const configuredProvider = mixedSarvam ? 'sarvam' : defaultProvider;
+    const configuredModel = mixedSarvam
+      ? targetLang === 'hi' ? 'mayura:v1' : 'sarvam-translate:v1'
+      : this.configService.get<string>('translation.model', 'qwen2.5:3b');
+    if (
+      configuredProvider === 'sarvam' &&
+      ((!SARVAM_LANGUAGES.has(sourceLang) && sourceLang !== 'hinglish') ||
+        !SARVAM_LANGUAGES.has(targetLang))
+    ) {
+      throw new BadRequestException({
+        errorCode: 'UNSUPPORTED_LANGUAGE_PAIR',
+        message: 'Sarvam Translate supports English and the 22 scheduled Indian languages.',
+      });
+    }
 
     const segmentCount = await this.prisma.transcriptSegment.count({
       where: {

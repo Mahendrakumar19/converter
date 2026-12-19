@@ -232,6 +232,9 @@ export class TranslationProcessor
           sourceTranscriptId: transcriptId,
           sourceLanguage: translation.sourceLanguage,
           targetLanguage: translation.targetLanguage,
+          ...(translation.sourceLanguage === 'hinglish'
+            ? { provider: translation.provider, model: translation.model }
+            : {}),
           glossary,
           glossaryEntries,
           segments: segmentsToTranslate.map((seg) => ({

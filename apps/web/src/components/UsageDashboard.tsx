@@ -54,7 +54,7 @@ export function UsageDashboard({ token }: UsageDashboardProps) {
       <div className="flex items-center gap-2.5 border-b border-slate-800 pb-4">
         <BarChart3 className="h-5 w-5 text-indigo-400" />
         <div>
-          <h2 className="text-base font-semibold text-white">
+          <h2 className="text-base font-semibold text-foreground">
             Enterprise Usage & Metering Ledger
           </h2>
           <p className="text-xs text-slate-400">
@@ -88,7 +88,7 @@ export function UsageDashboard({ token }: UsageDashboardProps) {
                   className="rounded-lg border border-slate-800 bg-slate-950 p-4"
                 >
                   <p className="text-[11px] font-medium text-slate-400">{key}</p>
-                  <p className="mt-1 font-mono text-lg font-semibold text-white">
+                  <p className="mt-1 font-mono text-lg font-semibold text-foreground">
                     {val.unit === 'BYTES'
                       ? formatBytes(val.quantity)
                       : `${Number(val.quantity).toFixed(2)} ${val.unit}`}
@@ -123,7 +123,7 @@ export function UsageDashboard({ token }: UsageDashboardProps) {
                         <td className="px-3 py-2 text-slate-400">
                           {new Date(r.createdAt).toLocaleString()}
                         </td>
-                        <td className="px-3 py-2 font-mono text-white">
+                        <td className="px-3 py-2 font-mono text-foreground">
                           {r.resourceType}
                         </td>
                         <td className="px-3 py-2 text-slate-300">

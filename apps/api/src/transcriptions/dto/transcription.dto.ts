@@ -4,13 +4,13 @@ import { IsOptional, IsString, Matches, MaxLength } from 'class-validator';
 export class StartTranscriptionDto {
   @ApiPropertyOptional({
     example: 'en',
-    description: 'Optional ISO-639 source language override; omit or "auto" for automatic detection',
+    description: 'Source language, "hinglish" for mixed Hindi and English, or "auto"',
   })
   @IsOptional()
   @IsString()
   @MaxLength(16)
-  @Matches(/^(auto|[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,4})?)$/, {
-    message: 'Language must be "auto" or a valid ISO-639 code (e.g., en, hi, es).',
+  @Matches(/^(auto|hinglish|[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,4})?)$/, {
+    message: 'Language must be "auto", "hinglish", or an ISO-639 code (e.g., en, hi, es).',
   })
   language?: string;
 }

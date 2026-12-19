@@ -14,6 +14,7 @@ interface AiTranscriptionJobStatus {
   jobId: string;
   status: 'QUEUED' | 'RUNNING' | 'COMPLETED' | 'FAILED';
   stage: string;
+  decodedPercent?: number;
   errorCode: string | null;
   errorMessage: string | null;
   retryable: boolean;
@@ -23,7 +24,7 @@ interface AiWordItem {
   word: string;
   start: number;
   end: number;
-  probability: number;
+  probability: number | null;
 }
 
 interface AiSegmentItem {
@@ -31,7 +32,7 @@ interface AiSegmentItem {
   startTime: number;
   endTime: number;
   text: string;
-  confidence: number;
+  confidence: number | null;
   words: AiWordItem[];
 }
 
@@ -144,6 +145,7 @@ export class TranscriptionProcessor extends WorkerHost {
     );
     const deadline = Date.now() + timeoutMs;
     let lastStage = '';
+    let decodingProgress = 75;
 
     while (Date.now() < deadline) {
       const statusPayload = await this.requestAiEngine<AiTranscriptionJobStatus>(
@@ -155,6 +157,16 @@ export class TranscriptionProcessor extends WorkerHost {
       if (statusPayload.stage !== lastStage) {
         lastStage = statusPayload.stage;
         await this.syncStageProgress(workflowId, statusPayload.stage, attempt);
+      }
+      if (statusPayload.stage === 'TRANSCRIBING') {
+        const progress = 75 + Math.floor(14 * Math.min(100, statusPayload.decodedPercent ?? 0) / 100);
+        if (progress > decodingProgress) {
+          await this.prisma.workflow.update({
+            where: { id: workflowId },
+            data: { progressPercentage: progress },
+          });
+          decodingProgress = progress;
+        }
       }
 
       if (statusPayload.status === 'COMPLETED') {

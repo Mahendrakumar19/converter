@@ -13,6 +13,7 @@ import { AuditService } from '../audit/audit.service';
 import { AuthenticatedUser } from '../auth/auth.types';
 import { PrismaService } from '../prisma/prisma.service';
 import { StorageService } from '../storage/storage.service';
+import { REVIEWED_DUB_FILES, reviewedDubPrefix } from '../videos/reviewed-dubbing.files';
 import {
   AcceptInvitationDto,
   CreateRoleDto,
@@ -194,6 +195,7 @@ export class OrganizationsService {
       where: {
         organizationId,
         createdAt: { lt: cutoff },
+        reviewedDubs: { none: { status: { in: ['QUEUED', 'RENDERING'] } } },
         workflows: {
           none: {
             status: {
@@ -216,11 +218,18 @@ export class OrganizationsService {
           },
         },
       },
+      include: { reviewedDubs: { select: { id: true } } },
       take: 50,
     });
 
     let deletedCount = 0;
     for (const asset of candidates) {
+      for (const version of asset.reviewedDubs) {
+        const prefix = reviewedDubPrefix(organizationId, asset.id, version.id);
+        for (const file of Object.values(REVIEWED_DUB_FILES)) {
+          await this.storageService.deleteObject(`${prefix}/${file}`);
+        }
+      }
       if (asset.originalStorageKey) {
         await this.storageService.deleteObject(asset.originalStorageKey).catch(() => undefined);
       }

@@ -102,7 +102,7 @@ export function TeamRbacPanel({
       <div className="flex items-center gap-2.5 border-b border-slate-800 pb-4">
         <Users className="h-5 w-5 text-indigo-400" />
         <div>
-          <h2 className="text-base font-semibold text-white">
+          <h2 className="text-base font-semibold text-foreground">
             Organization Team, Invitations & RBAC Roles
           </h2>
           <p className="text-xs text-slate-400">
@@ -140,7 +140,7 @@ export function TeamRbacPanel({
               value={inviteEmail}
               onChange={(e) => setInviteEmail(e.target.value)}
               placeholder="translator@company.com"
-              className="mt-1 w-full rounded border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-white"
+              className="mt-1 w-full rounded border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-foreground"
             />
           </div>
           <div>
@@ -148,7 +148,7 @@ export function TeamRbacPanel({
             <select
               value={inviteRoleId}
               onChange={(e) => setInviteRoleId(e.target.value)}
-              className="mt-1 rounded border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-white"
+              className="mt-1 rounded border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-foreground"
             >
               {roles.map((r) => (
                 <option key={r.id} value={r.id}>
@@ -185,7 +185,7 @@ export function TeamRbacPanel({
                 {members.map((m) => (
                   <tr key={m.id}>
                     <td className="px-3 py-2.5">
-                      <p className="font-medium text-white">{m.user.fullName}</p>
+                      <p className="font-medium text-foreground">{m.user.fullName}</p>
                       <p className="text-[11px] text-slate-400">{m.user.email}</p>
                     </td>
                     <td className="px-3 py-2.5 text-slate-300">
@@ -199,7 +199,7 @@ export function TeamRbacPanel({
                           onChange={(e) =>
                             void handleRoleChange(m.id, e.target.value)
                           }
-                          className="rounded border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-white"
+                          className="rounded border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-foreground"
                         >
                           {roles.map((r) => (
                             <option key={r.id} value={r.id}>
@@ -245,7 +245,7 @@ export function TeamRbacPanel({
                     className="flex items-center justify-between rounded border border-slate-800 bg-slate-950 px-3 py-2"
                   >
                     <div>
-                      <span className="text-white">{inv.email}</span> •{' '}
+                      <span className="text-foreground">{inv.email}</span> •{' '}
                       <span className="text-slate-400">{inv.role.name}</span> •{' '}
                       <span className="font-mono text-indigo-300">{inv.status}</span>
                     </div>
@@ -280,7 +280,7 @@ export function TeamRbacPanel({
                   className="rounded-lg border border-slate-800 bg-slate-950 p-3 text-xs"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="font-semibold text-white">{role.name}</span>
+                    <span className="font-semibold text-foreground">{role.name}</span>
                     <span className="font-mono text-[11px] text-slate-400">
                       {role.memberCount} member(s) • {role.permissionCodes.length}{' '}
                       perms

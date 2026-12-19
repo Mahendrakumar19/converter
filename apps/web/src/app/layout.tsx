@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { THEME_STORAGE_KEY } from '@/lib/theme';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -13,7 +14,14 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try { document.documentElement.dataset.theme = localStorage.getItem(${JSON.stringify(THEME_STORAGE_KEY)}) === 'light' ? 'light' : 'dark'; } catch {}`,
+          }}
+        />
+      </head>
       <body className="min-h-screen antialiased">{children}</body>
     </html>
   );

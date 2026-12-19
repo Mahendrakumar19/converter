@@ -1,12 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { Film, Search, Trash2 } from 'lucide-react';
-import {
-  MediaAssetItem,
-  formatBytes,
-  formatDuration,
-} from '@/lib/api-client';
+import { ArrowUpRight, Film, Search, Trash2 } from 'lucide-react';
+import { MediaAssetItem, formatBytes, formatDuration } from '@/lib/api-client';
 import { ProcessingStatusBadge } from './ProcessingStatusBadge';
 
 interface VideoLibraryProps {
@@ -39,26 +35,24 @@ export function VideoLibrary({
   onDeleteVideo,
 }: VideoLibraryProps) {
   return (
-    <section className="rounded-xl border border-slate-800 bg-slate-900/70 p-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+    <section className="studio-panel overflow-hidden">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 p-4 sm:p-5">
         <div>
-          <h2 className="text-sm font-semibold text-white">
-            Project Video Library
+          <h2 className="text-lg font-semibold tracking-tight text-foreground">
+            Source videos
           </h2>
-          <p className="mt-0.5 text-xs text-slate-400">
-            Track uploaded source videos, FFprobe metadata, and audio extraction status.
-          </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-slate-500" />
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+          <div className="relative min-w-32 flex-1">
+            <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-400" />
             <input
               type="search"
+              aria-label="Search videos by filename"
               value={search}
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder="Search filename..."
-              className="rounded-lg border border-slate-700 bg-slate-950 py-1.5 pl-8 pr-3 text-xs text-white focus:border-indigo-500 focus:outline-none"
+              className="studio-field pl-9 sm:w-44"
             />
           </div>
 
@@ -66,11 +60,16 @@ export function VideoLibrary({
             aria-label="Filter by status"
             value={statusFilter}
             onChange={(e) => onStatusFilterChange(e.target.value)}
-            className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-white focus:border-indigo-500 focus:outline-none"
+            className="studio-field w-auto max-w-full"
           >
             {STATUS_OPTIONS.map((opt) => (
               <option key={opt} value={opt}>
-                {opt === 'ALL' ? 'All Statuses' : opt}
+                {opt === 'ALL'
+                  ? 'All statuses'
+                  : opt
+                      .toLowerCase()
+                      .replaceAll('_', ' ')
+                      .replace(/^./, (letter) => letter.toUpperCase())}
               </option>
             ))}
           </select>
@@ -78,44 +77,89 @@ export function VideoLibrary({
       </div>
 
       {loading && videos.length === 0 ? (
-        <div className="mt-6 rounded-lg border border-slate-800 bg-slate-950/60 p-8 text-center text-xs text-slate-400">
+        <div role="status" className="p-10 text-center text-sm text-slate-400">
           Loading videos...
         </div>
       ) : videos.length === 0 ? (
-        <div className="mt-6 flex flex-col items-center justify-center rounded-lg border border-dashed border-slate-800 bg-slate-950/60 p-10 text-center">
-          <Film className="h-8 w-8 text-slate-600" />
+        <div className="flex flex-col items-center justify-center p-10 text-center">
+          <span className="grid h-12 w-12 place-items-center rounded-xl bg-slate-800 text-indigo-300">
+            <Film className="h-5 w-5" aria-hidden="true" />
+          </span>
           <p className="mt-2 text-sm font-medium text-slate-300">
-            No videos in this project yet
+            {search || statusFilter !== 'ALL'
+              ? 'No matching videos'
+              : 'No videos in this project yet'}
           </p>
           <p className="mt-1 text-xs text-slate-500">
-            Upload an MP4, MOV, or MKV video above to begin media validation and audio extraction.
+            {search || statusFilter !== 'ALL'
+              ? 'Try another filename or status.'
+              : 'Upload an MP4, MOV, or MKV to get started.'}
           </p>
         </div>
       ) : (
-        <div className="mt-4 overflow-x-auto">
-          <table className="w-full border-collapse text-left text-xs">
+        <div className="overflow-x-auto">
+          <table className="w-full border-collapse text-left text-sm">
             <thead>
-              <tr className="border-b border-slate-800 text-slate-400">
-                <th className="py-2.5 pr-4 font-medium">Video</th>
-                <th className="py-2.5 pr-4 font-medium">Duration</th>
-                <th className="py-2.5 pr-4 font-medium">Resolution</th>
-                <th className="py-2.5 pr-4 font-medium">Size</th>
-                <th className="py-2.5 pr-4 font-medium">Status</th>
-                <th className="py-2.5 pr-4 font-medium">Uploaded</th>
-                <th className="py-2.5 text-right font-medium">Actions</th>
+              <tr className="border-b border-slate-800 bg-slate-950/40 text-xs text-slate-400">
+                <th scope="col" className="px-4 py-3 font-medium sm:px-5">
+                  Video
+                </th>
+                <th
+                  scope="col"
+                  className="hidden py-3 pr-4 font-medium md:table-cell"
+                >
+                  Duration
+                </th>
+                <th
+                  scope="col"
+                  className="hidden py-3 pr-4 font-medium 2xl:table-cell"
+                >
+                  Resolution
+                </th>
+                <th
+                  scope="col"
+                  className="hidden py-3 pr-4 font-medium 2xl:table-cell"
+                >
+                  Size
+                </th>
+                <th scope="col" className="py-3 pr-3 font-medium">
+                  Status
+                </th>
+                <th
+                  scope="col"
+                  className="hidden py-3 pr-4 font-medium md:table-cell"
+                >
+                  Uploaded
+                </th>
+                <th
+                  scope="col"
+                  className="py-3 pr-4 text-right font-medium sm:pr-5"
+                >
+                  <span className="sr-only">Actions</span>
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/80">
               {videos.map((video) => (
-                <tr key={video.id} className="hover:bg-slate-800/30">
-                  <td className="py-3 pr-4">
+                <tr key={video.id} className="transition hover:bg-slate-800/40">
+                  <td className="px-4 py-3 sm:px-5">
                     <Link
                       href={`/videos/${video.id}`}
-                      className="flex items-center gap-2.5 font-medium text-indigo-300 hover:text-indigo-200"
+                      className="group flex items-center gap-2.5 font-medium text-slate-100 hover:text-indigo-200"
                     >
-                      <Film className="h-4 w-4 shrink-0 text-slate-400" />
-                      <span className="max-w-[220px] truncate">
-                        {video.originalFilename}
+                      <span className="hidden h-9 w-9 shrink-0 place-items-center rounded-lg bg-indigo-950/70 text-indigo-300 sm:grid">
+                        <Film className="h-4 w-4" aria-hidden="true" />
+                      </span>
+                      <span className="min-w-0">
+                        <span
+                          className="block max-w-[min(38vw,260px)] truncate"
+                          title={video.originalFilename}
+                        >
+                          {video.originalFilename}
+                        </span>
+                        <span className="mt-0.5 block text-xs font-normal text-slate-400 md:hidden">
+                          {formatDuration(video.durationSeconds)}
+                        </span>
                       </span>
                     </Link>
                     {video.errorMessage && (
@@ -124,30 +168,40 @@ export function VideoLibrary({
                       </p>
                     )}
                   </td>
-                  <td className="py-3 pr-4 font-mono text-slate-300">
+                  <td className="hidden whitespace-nowrap py-3 pr-4 text-xs tabular-nums text-slate-300 md:table-cell">
                     {formatDuration(video.durationSeconds)}
                   </td>
-                  <td className="py-3 pr-4 font-mono text-slate-300">
+                  <td className="hidden whitespace-nowrap py-3 pr-4 text-xs tabular-nums text-slate-300 2xl:table-cell">
                     {video.width && video.height
                       ? `${video.width}×${video.height}`
                       : '—'}
                   </td>
-                  <td className="py-3 pr-4 text-slate-300">
+                  <td className="hidden whitespace-nowrap py-3 pr-4 text-xs text-slate-300 2xl:table-cell">
                     {formatBytes(video.fileSizeBytes)}
                   </td>
-                  <td className="py-3 pr-4">
+                  <td className="py-3 pr-3">
                     <ProcessingStatusBadge status={video.status} />
                   </td>
-                  <td className="py-3 pr-4 text-slate-400">
-                    {new Date(video.createdAt).toLocaleString()}
+                  <td className="hidden whitespace-nowrap py-3 pr-4 text-xs text-slate-400 md:table-cell">
+                    <time
+                      dateTime={video.createdAt}
+                      title={new Date(video.createdAt).toLocaleString()}
+                    >
+                      {new Date(video.createdAt).toLocaleDateString(undefined, {
+                        day: 'numeric',
+                        month: 'short',
+                        year: 'numeric',
+                      })}
+                    </time>
                   </td>
-                  <td className="py-3 text-right">
-                    <div className="inline-flex items-center gap-2">
+                  <td className="py-3 pr-3 text-right sm:pr-5">
+                    <div className="inline-flex items-center gap-0.5 sm:gap-1">
                       <Link
                         href={`/videos/${video.id}`}
-                        className="rounded border border-slate-700 px-2 py-1 text-[11px] font-medium text-slate-200 hover:bg-slate-800"
+                        aria-label={`Open ${video.originalFilename}`}
+                        className="grid h-8 w-8 place-items-center rounded-lg text-indigo-300 hover:bg-slate-800"
                       >
-                        Details
+                        <ArrowUpRight size={16} aria-hidden="true" />
                       </Link>
                       <button
                         type="button"
@@ -157,7 +211,7 @@ export function VideoLibrary({
                           video.status === 'EXTRACTING_AUDIO'
                         }
                         onClick={() => onDeleteVideo(video.id)}
-                        className="rounded border border-rose-900/70 p-1 text-rose-400 hover:bg-rose-950/60 disabled:opacity-40"
+                        className="grid h-8 w-8 place-items-center rounded-lg text-slate-400 hover:bg-rose-950/60 hover:text-rose-300 disabled:opacity-40"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>

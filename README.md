@@ -40,9 +40,23 @@ Set `TRANSLATION_PROVIDER` and `TRANSLATION_MODEL` in `.env`:
 - **Local Ollama (default verified locally)**: `TRANSLATION_PROVIDER=ollama`, `TRANSLATION_MODEL=qwen2.5:3b`, `OLLAMA_BASE_URL=http://127.0.0.1:11434`
 - **OpenAI**: `TRANSLATION_PROVIDER=openai`, `TRANSLATION_MODEL=gpt-4o-mini`, `OPENAI_API_KEY=<key>`
 - **Google Gemini**: `TRANSLATION_PROVIDER=gemini`, `TRANSLATION_MODEL=gemini-2.5-flash`, `GEMINI_API_KEY=<key>`
-- **Supported Language Codes**: `en` → `hi` (Hindi verified end-to-end; `es`, `fr`, `de`, `ja`, `ko`, `ar`, `pt`, `zh-cn` configured in schema/UI, pending per-language quality testing).
+- **Sarvam AI**: Set `TRANSLATION_PROVIDER=sarvam` and `SARVAM_API_KEY=<key>` in the server-side `.env`, then restart the API and AI engine. The integration uses `sarvam-translate:v1` for English and the 22 scheduled Indian languages. [Sarvam API reference](https://docs.sarvam.ai/api-reference/text/translate-text)
 
-> **Data Flow Note**: When `openai` or `gemini` is active, transcript segment text is sent over HTTPS to that provider's API using server-side credentials. Never expose provider keys to `apps/web` or logs.
+For mixed Hindi-English speech, select **Hinglish (Hindi + English)** when starting transcription. With `SARVAM_API_KEY` set, the audio is sent to Saaras in code-mixed mode. English and the 22 scheduled Indian translation targets use Sarvam for this source, including Hindi localization with Mayura. Open **Corrected dubs** to review and render the translated lines for supported voice targets.
+
+With `REVIEWED_DUBBING_PROVIDER=auto`, corrected dubs try ElevenLabs, then Sarvam when configured. Each fallback renders the full script with one provider. Configure `ELEVENLABS_API_KEY` with Text to Speech and Voices write access to create and delete the temporary voice clone. The default `eleven_v4` model covers Assamese and Marathi. Automatic video dubbing uses the separate Sarvam dubbing service.
+
+- **Translation targets** include Assamese, Bengali, Bodo, Dogri, Gujarati, Hindi, Kannada, Kashmiri, Konkani, Maithili, Malayalam, Manipuri (Meitei), Marathi, Nepali, Odia, Punjabi, Sanskrit, Santali, Sindhi, Tamil, Telugu, Urdu, and the existing international options. Speech transcription uses the language set supported by faster-whisper.
+
+> **Data Flow Note**: When `openai`, `gemini`, or `sarvam` is active, transcript text is sent over HTTPS to the selected provider. Sarvam receives target transcript segments individually and does not use the app's surrounding-context or glossary prompts. Keep provider keys in the server environment.
+
+## Voice-preserving dubbing
+
+Set `SARVAM_API_KEY` on the API server and restart it. After transcription completes, open **Dub in the original voice** on the video page. Choose the target language and speaker count and confirm permission to clone the voices and send the original media to Sarvam. Dubbing uses Sarvam independently of the selected text translation provider.
+
+In **Automatic dubbing**, Sarvam receives the original video and detected source language and performs its own translation. [Sarvam dubbing workflow](https://docs.sarvam.ai/api/api-guides-tutorials/dubbing/overview)
+
+In **Corrected dubs**, review the draft for each transcript segment and render the approved text. A completed Translation Studio version fills the draft when available. The reviewed renderer uses an original voice sample for single-speaker videos and fits the generated segments to their source timestamps. The MP4 contains the replacement voice track. The natural-pace WAV preserves the generated pace and can be longer. The app stores playable video and audio, downloadable subtitles, and the previous version while a new one renders. [Sarvam voice cloning endpoint](https://docs.sarvam.ai/api-reference/voice-cloning/clone)
 
 ## Quick Start & Tests
 

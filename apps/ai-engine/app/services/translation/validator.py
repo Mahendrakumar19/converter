@@ -100,7 +100,7 @@ class TranslationQualityValidator:
                 )
             )
 
-        if tgt_lang != "ar" and ARABIC_RE.search(text):
+        if tgt_lang not in ("ar", "ks", "sd", "ur") and ARABIC_RE.search(text):
             issues.append(
                 QualityIssueOutput(
                     severity="ERROR",

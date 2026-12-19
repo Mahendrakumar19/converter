@@ -13,6 +13,7 @@ from app.services.translation.providers.ollama_provider import (
 from app.services.translation.providers.openai_provider import (
     OpenAITranslationProvider,
 )
+from app.services.translation.providers.sarvam_provider import SarvamTranslationProvider
 
 
 class TranslationProviderFactory:
@@ -42,6 +43,13 @@ class TranslationProviderFactory:
                 timeout_seconds=timeout,
             )
 
+        if provider_name == "sarvam":
+            return SarvamTranslationProvider(
+                api_key=settings.sarvam_api_key,
+                timeout_seconds=timeout,
+                model=model_name if model_name == "mayura:v1" else "sarvam-translate:v1",
+            )
+
         if provider_name == "ollama":
             return OllamaTranslationProvider(
                 base_url=settings.ollama_base_url,
@@ -54,7 +62,7 @@ class TranslationProviderFactory:
 
         raise TranslationProviderError(
             "UNSUPPORTED_TRANSLATION_PROVIDER",
-            f"Unsupported TRANSLATION_PROVIDER '{provider_name}'. Supported: ollama, openai, gemini, mock.",
+            f"Unsupported TRANSLATION_PROVIDER '{provider_name}'. Supported: ollama, openai, gemini, sarvam, mock.",
             status_code=400,
             retryable=False,
         )

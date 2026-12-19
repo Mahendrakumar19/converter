@@ -46,7 +46,7 @@ export function AuditLogViewer({ token }: AuditLogViewerProps) {
         <div className="flex items-center gap-2.5">
           <FileClock className="h-5 w-5 text-indigo-400" />
           <div>
-            <h2 className="text-base font-semibold text-white">
+            <h2 className="text-base font-semibold text-foreground">
               Organization Audit Log Trail
             </h2>
             <p className="text-xs text-slate-400">
@@ -64,7 +64,7 @@ export function AuditLogViewer({ token }: AuditLogViewerProps) {
               setActionFilter(e.target.value);
             }}
             placeholder="Filter by action (e.g. TRANSLATION)..."
-            className="w-full rounded-lg border border-slate-700 bg-slate-950 py-1.5 pl-8 pr-3 text-xs text-white"
+            className="w-full rounded-lg border border-slate-700 bg-slate-950 py-1.5 pl-8 pr-3 text-xs text-foreground"
           />
         </div>
       </div>

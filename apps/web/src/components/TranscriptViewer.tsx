@@ -54,7 +54,7 @@ export function TranscriptViewer({
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <Languages className="h-4 w-4 text-indigo-400" />
-            <h2 className="text-sm font-semibold text-white">
+            <h2 className="text-sm font-semibold text-foreground">
               Transcript Viewer
             </h2>
             <span className="rounded-full border border-indigo-800 bg-indigo-950/60 px-2.5 py-0.5 text-xs font-medium text-indigo-200">
@@ -128,7 +128,7 @@ export function TranscriptViewer({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search within transcript..."
-            className="w-full rounded-lg border border-slate-700 bg-slate-950 py-1.5 pl-8 pr-3 text-xs text-white focus:border-indigo-500 focus:outline-none"
+            className="w-full rounded-lg border border-slate-700 bg-slate-950 py-1.5 pl-8 pr-3 text-xs text-foreground focus:border-indigo-500 focus:outline-none"
           />
         </div>
         <span className="text-xs text-slate-400">
@@ -179,8 +179,8 @@ export function TranscriptViewer({
                           key={`${seg.id}-w-${idx}`}
                           type="button"
                           onClick={() => onSeek(word.start)}
-                          title={`${formatTimestamp(word.start)} - ${formatTimestamp(word.end)} (${Math.round(word.probability * 100)}%)`}
-                          className="rounded border border-slate-800 bg-slate-900 px-1.5 py-0.5 text-[11px] text-slate-300 hover:border-indigo-700 hover:text-white"
+                          title={`${formatTimestamp(word.start)} - ${formatTimestamp(word.end)}${word.probability == null ? '' : ` (${Math.round(word.probability * 100)}%)`}`}
+                          className="rounded border border-slate-800 bg-slate-900 px-1.5 py-0.5 text-[11px] text-slate-300 hover:border-indigo-700 hover:text-foreground"
                         >
                           {word.word}{' '}
                           <span className="font-mono text-[10px] text-slate-500">

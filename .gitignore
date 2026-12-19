@@ -26,6 +26,7 @@ coverage/
 
 # Local media / storage / model caches / DB backups
 storage/
+!apps/api/src/storage/
 uploads/
 tmp/
 models/

@@ -11,6 +11,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, status
 from pydantic import BaseModel, Field
 from app.core.config import Settings, get_settings
 from app.core.security import verify_internal_token
+from app.services.hinglish_transcriber import transcribe_hinglish
 from app.services.storage_client import S3StorageClient, StorageError
 from app.services.whisper_transcriber import (
     TranscriptionError,
@@ -52,6 +53,7 @@ class TranscriptionJobState:
     request_id: str
     status: str = "QUEUED"
     stage: str = "QUEUED"
+    decoded_percent: int = 0
     error_code: str | None = None
     error_message: str | None = None
     retryable: bool = False
@@ -135,7 +137,7 @@ def _execute_transcription_job(
         return
 
     logger.info(
-        "[%s] Starting Whisper transcription job=%s asset=%s",
+        "[%s] Starting transcription job=%s asset=%s",
         job.request_id,
         job.job_id,
         job.media_asset_id,
@@ -154,14 +156,41 @@ def _execute_transcription_job(
                 job.bucket, job.audio_storage_key, local_wav
             )
 
-            result = transcribe_audio_file(
-                audio_path=local_wav,
-                language_override=job.language_override,
-                settings=settings,
-                on_stage=lambda stage: transcription_job_store.update(
+            def report_stage(stage: str) -> None:
+                transcription_job_store.update(
                     job_id, status="RUNNING", stage=stage
-                ),
-            )
+                )
+
+            def report_progress(percent: int) -> None:
+                transcription_job_store.update(job_id, decoded_percent=percent)
+
+            if job.language_override == "hinglish":
+                try:
+                    result = transcribe_hinglish(local_wav, settings, report_stage, report_progress)
+                except TranscriptionError as exc:
+                    if exc.error_code not in {
+                        "MISSING_SARVAM_API_KEY", "SARVAM_TRANSCRIPTION_FAILED",
+                        "SARVAM_TRANSCRIPTION_UNAVAILABLE", "INVALID_SARVAM_TRANSCRIPT",
+                    }:
+                        raise
+                    logger.warning("Hinglish job %s falling back to local Whisper (%s)", job_id, exc.error_code)
+                    report_progress(0)
+                    result = transcribe_audio_file(
+                        local_wav, None, settings, on_stage=report_stage, on_progress=report_progress,
+                    )
+                    result.detected_language = "hinglish"
+                    result.language_name = "Hinglish (Hindi + English)"
+                    result.language_confidence = None
+                    warning = "Sarvam unavailable. Local Whisper used; review mixed-language terms."
+                    result.language_warning = " ".join(filter(None, (warning, result.language_warning)))
+            else:
+                result = transcribe_audio_file(
+                    audio_path=local_wav,
+                    language_override=job.language_override,
+                    settings=settings,
+                    on_stage=report_stage,
+                    on_progress=report_progress,
+                )
 
             serialized = _serialize_result(result)
             transcription_job_store.update(
@@ -173,7 +202,7 @@ def _execute_transcription_job(
                 error_message=None,
             )
             logger.info(
-                "[%s] Completed Whisper job=%s language=%s segments=%d durationMs=%d",
+                "[%s] Completed transcription job=%s language=%s segments=%d durationMs=%d",
                 job.request_id,
                 job.job_id,
                 result.detected_language,
@@ -289,6 +318,7 @@ def get_transcription_job_status(job_id: str) -> dict[str, Any]:
         "organizationId": job.organization_id,
         "status": job.status,
         "stage": job.stage,
+        "decodedPercent": job.decoded_percent,
         "errorCode": job.error_code,
         "errorMessage": job.error_message,
         "retryable": job.retryable,

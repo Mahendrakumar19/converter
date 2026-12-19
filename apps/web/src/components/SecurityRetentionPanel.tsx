@@ -218,7 +218,7 @@ export function SecurityRetentionPanel({
                 type="text"
                 value={verifyTokenInput}
                 onChange={(e) => setVerifyTokenInput(e.target.value)}
-                className="flex-1 rounded border border-slate-700 bg-slate-900 px-3 py-1 font-mono text-white"
+                className="flex-1 rounded border border-slate-700 bg-slate-900 px-3 py-1 font-mono text-foreground"
               />
               <button
                 type="button"
@@ -234,7 +234,7 @@ export function SecurityRetentionPanel({
 
       {orgProfile && (
         <section className="rounded-xl border border-slate-800 bg-slate-900/70 p-6">
-          <h3 className="text-sm font-semibold text-white">
+          <h3 className="text-sm font-semibold text-foreground">
             Organization Profile & Data Retention Policy
           </h3>
           <div className="mt-4 grid gap-6 md:grid-cols-2">
@@ -247,7 +247,7 @@ export function SecurityRetentionPanel({
                 disabled={!canManageOrg}
                 value={orgName}
                 onChange={(e) => setOrgName(e.target.value)}
-                className="w-full rounded border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white disabled:opacity-60"
+                className="w-full rounded border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-foreground disabled:opacity-60"
               />
               {canManageOrg && (
                 <button
@@ -273,7 +273,7 @@ export function SecurityRetentionPanel({
                   onChange={(e) =>
                     setRetentionDays(parseInt(e.target.value, 10) || 365)
                   }
-                  className="w-32 rounded border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white disabled:opacity-60"
+                  className="w-32 rounded border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-foreground disabled:opacity-60"
                 />
                 {canManageRetention && (
                   <button
@@ -307,7 +307,7 @@ export function SecurityRetentionPanel({
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <KeyRound className="h-4 w-4 text-indigo-400" />
-              <h3 className="text-sm font-semibold text-white">
+              <h3 className="text-sm font-semibold text-foreground">
                 Enterprise SSO / SAML / OIDC Readiness
               </h3>
             </div>
@@ -328,7 +328,7 @@ export function SecurityRetentionPanel({
               value={ssoProvider}
               disabled={!canManageSso}
               onChange={(e) => setSsoProvider(e.target.value)}
-              className="rounded border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"
+              className="rounded border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-foreground"
             >
               <option value="NONE">NONE (Local Auth Only)</option>
               <option value="OIDC">OpenID Connect (OIDC)</option>
@@ -342,7 +342,7 @@ export function SecurityRetentionPanel({
               disabled={!canManageSso}
               value={ssoDomain}
               onChange={(e) => setSsoDomain(e.target.value)}
-              className="rounded border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"
+              className="rounded border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-foreground"
             />
             <input
               type="url"
@@ -350,7 +350,7 @@ export function SecurityRetentionPanel({
               disabled={!canManageSso}
               value={ssoIssuer}
               onChange={(e) => setSsoIssuer(e.target.value)}
-              className="rounded border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"
+              className="rounded border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-foreground"
             />
             <input
               type="text"
@@ -358,7 +358,7 @@ export function SecurityRetentionPanel({
               disabled={!canManageSso}
               value={ssoClientId}
               onChange={(e) => setSsoClientId(e.target.value)}
-              className="rounded border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"
+              className="rounded border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-foreground"
             />
             <input
               type="url"
@@ -366,7 +366,7 @@ export function SecurityRetentionPanel({
               disabled={!canManageSso}
               value={ssoMetadataUrl}
               onChange={(e) => setSsoMetadataUrl(e.target.value)}
-              className="rounded border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white md:col-span-2"
+              className="rounded border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-foreground md:col-span-2"
             />
             <label className="flex items-center gap-2 text-xs text-slate-300">
               <input
@@ -395,7 +395,7 @@ export function SecurityRetentionPanel({
         <section className="rounded-xl border border-slate-800 bg-slate-900/70 p-6">
           <div className="flex items-center gap-2">
             <Activity className="h-4 w-4 text-emerald-400" />
-            <h3 className="text-sm font-semibold text-white">
+            <h3 className="text-sm font-semibold text-foreground">
               Infrastructure & BullMQ Queue Observability
             </h3>
           </div>

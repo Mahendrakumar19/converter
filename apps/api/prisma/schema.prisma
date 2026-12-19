@@ -277,10 +277,44 @@ model MediaAsset {
   creator      User         @relation(fields: [createdBy], references: [id], onDelete: Restrict)
   workflows    Workflow[]
   transcripts  Transcript[]
+  dubbingJobs  DubbingJob[]
+  reviewedDubs ReviewedDub[]
 
   @@index([organizationId, projectId, createdAt])
   @@index([organizationId, status])
   @@map("media_assets")
+}
+
+model ReviewedDub {
+  id          String     @id @default(uuid()) @db.Uuid
+  mediaAssetId String    @map("media_asset_id") @db.Uuid
+  target      String     @db.VarChar(16)
+  status      String     @db.VarChar(16)
+  script      Json
+  createdBy   String     @map("created_by") @db.Uuid
+  createdAt   DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  error       String?    @db.Text
+  mediaAsset  MediaAsset @relation(fields: [mediaAssetId], references: [id], onDelete: Cascade)
+
+  @@index([mediaAssetId, target, createdAt])
+  @@map("reviewed_dubs")
+}
+
+model DubbingJob {
+  id            String     @id @default(uuid()) @db.Uuid
+  mediaAssetId  String     @map("media_asset_id") @db.Uuid
+  target       String     @db.VarChar(16)
+  source       String     @db.VarChar(16)
+  speakerCount Int        @map("speaker_count")
+  consentBy    String     @map("consent_by") @db.Uuid
+  consentAt    DateTime   @map("consent_at") @db.Timestamptz(6)
+  providerId   String?    @map("provider_id")
+  status       String     @default("UPLOADING") @db.VarChar(24)
+  updatedAt    DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
+  mediaAsset   MediaAsset @relation(fields: [mediaAssetId], references: [id], onDelete: Cascade)
+
+  @@unique([mediaAssetId, target])
+  @@map("dubbing_jobs")
 }
 
 model Workflow {

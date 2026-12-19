@@ -33,6 +33,27 @@ import {
 
 const TARGET_LANGUAGES = [
   { code: 'hi', label: 'Hindi (हिन्दी)' },
+  { code: 'as', label: 'Assamese' },
+  { code: 'bn', label: 'Bengali' },
+  { code: 'brx', label: 'Bodo' },
+  { code: 'doi', label: 'Dogri' },
+  { code: 'gu', label: 'Gujarati' },
+  { code: 'kn', label: 'Kannada' },
+  { code: 'ks', label: 'Kashmiri' },
+  { code: 'kok', label: 'Konkani' },
+  { code: 'mai', label: 'Maithili' },
+  { code: 'ml', label: 'Malayalam' },
+  { code: 'mni', label: 'Manipuri (Meitei)' },
+  { code: 'mr', label: 'Marathi' },
+  { code: 'ne', label: 'Nepali' },
+  { code: 'or', label: 'Odia' },
+  { code: 'pa', label: 'Punjabi' },
+  { code: 'sa', label: 'Sanskrit' },
+  { code: 'sat', label: 'Santali' },
+  { code: 'sd', label: 'Sindhi' },
+  { code: 'ta', label: 'Tamil' },
+  { code: 'te', label: 'Telugu' },
+  { code: 'ur', label: 'Urdu' },
   { code: 'es', label: 'Spanish (Español)' },
   { code: 'fr', label: 'French (Français)' },
   { code: 'de', label: 'German (Deutsch)' },
@@ -74,7 +95,15 @@ export function TranslationStudio({
   const canReview = !permissions || permissions.includes('translations:review');
   const canApprove = !permissions || permissions.includes('translations:approve');
 
-  const [targetLanguage, setTargetLanguage] = useState('hi');
+  const [preferredTargetLanguage, setTargetLanguage] = useState('hi');
+  const sourceLanguage = transcript.detectedLanguage.toLowerCase();
+  const availableTargets = TARGET_LANGUAGES.filter(
+    (language) => language.code !== sourceLanguage,
+  );
+  const targetLanguage =
+    preferredTargetLanguage === sourceLanguage
+      ? (sourceLanguage === 'en' ? 'hi' : 'en')
+      : preferredTargetLanguage;
   const [translations, setTranslations] = useState<TranslationItem[]>([]);
   const [selectedTranslationId, setSelectedTranslationId] = useState<string | null>(
     null,
@@ -407,10 +436,6 @@ export function TranslationStudio({
     }
   }
 
-  const availableTargets = TARGET_LANGUAGES.filter(
-    (l) => l.code !== transcript.detectedLanguage.toLowerCase(),
-  );
-
   const compatibleOtherVersions = useMemo(
     () =>
       selectedTranslation
@@ -438,7 +463,7 @@ export function TranslationStudio({
         <div>
           <div className="flex items-center gap-2">
             <Globe className="h-4 w-4 text-indigo-400" />
-            <h2 className="text-sm font-semibold text-white">
+            <h2 className="text-sm font-semibold text-foreground">
               AI Translation & Human Review Studio
             </h2>
             <span className="rounded-full border border-slate-700 bg-slate-800 px-2.5 py-0.5 text-xs text-slate-300">
@@ -456,7 +481,7 @@ export function TranslationStudio({
             value={targetLanguage}
             onChange={(e) => setTargetLanguage(e.target.value)}
             disabled={submitting || !canCreate}
-            className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-white focus:border-indigo-500 focus:outline-none"
+            className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-foreground focus:border-indigo-500 focus:outline-none"
           >
             {availableTargets.map((lang) => (
               <option key={lang.code} value={lang.code}>
@@ -548,7 +573,7 @@ export function TranslationStudio({
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2 text-xs">
-                  <span className="font-semibold text-white">
+                  <span className="font-semibold text-foreground">
                     {selectedTranslation.sourceLanguage.toUpperCase()} →{' '}
                     {selectedTranslation.targetLanguage.toUpperCase()} (v
                     {selectedTranslation.version})
@@ -677,7 +702,7 @@ export function TranslationStudio({
                     value={reviewNotes}
                     onChange={(e) => setReviewNotes(e.target.value)}
                     placeholder="Optional reviewer decision note..."
-                    className="min-w-[220px] flex-1 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-white focus:border-indigo-500 focus:outline-none"
+                    className="min-w-[220px] flex-1 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-foreground focus:border-indigo-500 focus:outline-none"
                   />
                   <div className="flex flex-wrap items-center gap-2">
                     {canReview && (
@@ -724,7 +749,7 @@ export function TranslationStudio({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search original or translated segments..."
-                className="w-full rounded-lg border border-slate-700 bg-slate-950 py-1.5 pl-8 pr-3 text-xs text-white focus:border-indigo-500 focus:outline-none"
+                className="w-full rounded-lg border border-slate-700 bg-slate-950 py-1.5 pl-8 pr-3 text-xs text-foreground focus:border-indigo-500 focus:outline-none"
               />
             </div>
 
@@ -735,7 +760,7 @@ export function TranslationStudio({
                   aria-label="Compare translation versions"
                   value={compareTargetId}
                   onChange={(e) => void handleCompareVersions(e.target.value)}
-                  className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white"
+                  className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-foreground"
                 >
                   <option value="">Compare with version...</option>
                   {compatibleOtherVersions.map((v) => (
@@ -778,7 +803,7 @@ export function TranslationStudio({
                 <button
                   type="button"
                   onClick={() => setComparison(null)}
-                  className="text-slate-400 hover:text-white"
+                  className="text-slate-400 hover:text-foreground"
                 >
                   Close Diff
                 </button>
@@ -876,14 +901,14 @@ export function TranslationStudio({
                                 aria-label="Edit segment translation"
                                 value={editDraft}
                                 onChange={(e) => setEditDraft(e.target.value)}
-                                className="w-full rounded border border-indigo-500 bg-slate-900 px-2.5 py-1.5 text-xs text-white focus:outline-none"
+                                className="w-full rounded border border-indigo-500 bg-slate-900 px-2.5 py-1.5 text-xs text-foreground focus:outline-none"
                               />
                               <input
                                 type="text"
                                 value={editComment}
                                 onChange={(e) => setEditComment(e.target.value)}
                                 placeholder="Reason for manual edit (optional)..."
-                                className="w-full rounded border border-slate-700 bg-slate-900 px-2.5 py-1 text-[11px] text-white"
+                                className="w-full rounded border border-slate-700 bg-slate-900 px-2.5 py-1 text-[11px] text-foreground"
                               />
                               <div className="flex gap-2">
                                 <button
@@ -1032,7 +1057,7 @@ export function TranslationStudio({
                             <button
                               type="button"
                               onClick={() => void handleOpenHistory(seg.id)}
-                              className="inline-flex items-center gap-1 rounded border border-slate-800 bg-slate-950 px-2 py-1 text-[11px] text-slate-400 hover:text-white"
+                              className="inline-flex items-center gap-1 rounded border border-slate-800 bg-slate-950 px-2 py-1 text-[11px] text-slate-400 hover:text-foreground"
                             >
                               <History className="h-3 w-3" />
                               History ({seg._count?.revisions ?? 0})
@@ -1049,7 +1074,7 @@ export function TranslationStudio({
 
           {selectedTranslation.status === 'COMPLETED' && (
             <div className="rounded-lg border border-slate-800 bg-slate-950/70 p-4">
-              <div className="flex items-center gap-2 text-xs font-semibold text-white">
+              <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
                 <MessageSquare className="h-4 w-4 text-indigo-400" />
                 Reviewer Discussion Thread ({comments.length})
               </div>
@@ -1063,7 +1088,7 @@ export function TranslationStudio({
                     value={newComment}
                     onChange={(e) => setNewComment(e.target.value)}
                     placeholder="Add translation review comment..."
-                    className="flex-1 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-white focus:border-indigo-500 focus:outline-none"
+                    className="flex-1 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-foreground focus:border-indigo-500 focus:outline-none"
                   />
                   <button
                     type="submit"

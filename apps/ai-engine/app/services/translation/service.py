@@ -13,6 +13,7 @@ from app.services.translation.models import (
     TranslationSegmentOutput,
 )
 from app.services.translation.provider import (
+    LANGUAGE_DISPLAY_NAMES,
     TranslationProvider,
     TranslationProviderError,
 )
@@ -20,7 +21,7 @@ from app.services.translation.validator import TranslationQualityValidator
 
 logger = logging.getLogger(__name__)
 
-SUPPORTED_LANGUAGES = {"en", "hi", "es", "fr", "de", "ja", "ko", "ar", "pt", "zh-cn"}
+SUPPORTED_LANGUAGES = frozenset(LANGUAGE_DISPLAY_NAMES)
 
 
 class TranslationCancelledError(Exception):

@@ -55,6 +55,10 @@ class Settings(BaseSettings):
     ollama_base_url: str = "http://127.0.0.1:11434"
     openai_api_key: str = ""
     gemini_api_key: str = ""
+    sarvam_api_key: str = ""
+    elevenlabs_api_key: str = ""
+    elevenlabs_model_id: str = "eleven_v4"
+    reviewed_dubbing_provider: str = "auto"
 
     model_config = SettingsConfigDict(
         env_file=(".env", "../../.env"),

@@ -80,6 +80,11 @@ describe('TranscriptionProcessor', () => {
         }),
       )
       .mockResolvedValueOnce(
+        new Response(JSON.stringify({
+          jobId: 'wf-1', status: 'RUNNING', stage: 'TRANSCRIBING', decodedPercent: 50,
+        }), { status: 200 }),
+      )
+      .mockResolvedValueOnce(
         new Response(
           JSON.stringify({
             jobId: 'wf-1',
@@ -134,7 +139,11 @@ describe('TranscriptionProcessor', () => {
 
     await processor.process(job);
 
-    expect(fetchSpy).toHaveBeenCalledTimes(3);
+    expect(fetchSpy).toHaveBeenCalledTimes(4);
+    expect(prismaMock.workflow.update).toHaveBeenCalledWith({
+      where: { id: 'wf-1' },
+      data: { progressPercentage: 82 },
+    });
     expect(prismaMock.transcript.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({

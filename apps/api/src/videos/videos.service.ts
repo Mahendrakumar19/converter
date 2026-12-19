@@ -13,6 +13,7 @@ import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { ProjectsService } from '../projects/projects.service';
 import { StorageService } from '../storage/storage.service';
+import { REVIEWED_DUB_FILES, reviewedDubPrefix } from './reviewed-dubbing.files';
 import { UsageService } from '../usage/usage.service';
 import { WorkflowsService } from '../workflows/workflows.service';
 import {
@@ -359,13 +360,11 @@ export class VideosService {
   ) {
     const asset = await this.prisma.mediaAsset.findFirst({
       where: { id, organizationId },
+      include: { reviewedDubs: { select: { id: true, status: true } } },
     });
 
     if (!asset) {
-      throw new NotFoundException({
-        errorCode: 'MEDIA_ASSET_NOT_FOUND',
-        message: 'Media asset not found in your organization.',
-      });
+      return { deleted: true, id };
     }
 
     if (
@@ -380,6 +379,13 @@ export class VideosService {
     }
 
     const keysToDelete = [asset.originalStorageKey];
+    for (const version of asset.reviewedDubs ?? []) {
+      if (['QUEUED', 'RENDERING'].includes(version.status)) {
+        throw new ConflictException('Wait until reviewed dubbing finishes before deleting this video.');
+      }
+      const prefix = reviewedDubPrefix(organizationId, asset.id, version.id);
+      keysToDelete.push(...Object.values(REVIEWED_DUB_FILES).map((file) => `${prefix}/${file}`));
+    }
     if (asset.extractedAudioStorageKey) {
       keysToDelete.push(asset.extractedAudioStorageKey);
     }
@@ -395,7 +401,10 @@ export class VideosService {
       }
     }
 
-    await this.prisma.mediaAsset.delete({ where: { id: asset.id } });
+    const removed = await this.prisma.mediaAsset.deleteMany({
+      where: { id: asset.id, organizationId },
+    });
+    if (!removed.count) return { deleted: true, id };
 
     await this.auditService.record({
       organizationId,

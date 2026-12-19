@@ -8,9 +8,34 @@ from app.services.translation.models import (
     TranslationSegmentInput,
 )
 
+INDIAN_LANGUAGE_NAMES: dict[str, str] = {
+    "hi": "Hindi",
+    "as": "Assamese",
+    "bn": "Bengali",
+    "brx": "Bodo",
+    "doi": "Dogri",
+    "gu": "Gujarati",
+    "kn": "Kannada",
+    "ks": "Kashmiri",
+    "kok": "Konkani",
+    "mai": "Maithili",
+    "ml": "Malayalam",
+    "mni": "Manipuri (Meitei)",
+    "mr": "Marathi",
+    "ne": "Nepali",
+    "or": "Odia",
+    "pa": "Punjabi",
+    "sa": "Sanskrit",
+    "sat": "Santali",
+    "sd": "Sindhi",
+    "ta": "Tamil",
+    "te": "Telugu",
+    "ur": "Urdu",
+}
+
 LANGUAGE_DISPLAY_NAMES: dict[str, str] = {
     "en": "English",
-    "hi": "Hindi",
+    **INDIAN_LANGUAGE_NAMES,
     "es": "Spanish",
     "fr": "French",
     "de": "German",
@@ -77,11 +102,33 @@ def build_translation_prompts(
 ) -> tuple[str, str]:
     src_name = LANGUAGE_DISPLAY_NAMES.get(source_language.lower(), source_language)
     tgt_name = LANGUAGE_DISPLAY_NAMES.get(target_language.lower(), target_language)
+    mixed_guidance = ""
+    if source_language.lower() == "hinglish":
+        src_name = "Hinglish (mixed Hindi and English)"
+        mixed_guidance = (
+            "- Interpret Hindi and English together, including switches within a clause, "
+            "Hindi written in Roman script, and English words written in Devanagari. "
+            "Localize the complete utterance into the target language, keeping names, "
+            "figures, negation, and established technical terms accurate. "
+            "Use natural phrasing for spoken subtitles and dubbing.\n"
+        )
 
     hindi_guidance = ""
     if target_language.lower() == "hi":
         hindi_guidance = (
             "- Use natural, conversational spoken Hindi in Devanagari script (never insert Korean Hangul, Chinese, or Cyrillic characters).\n"
+            "- Preserve which clause is negated and which is affirmative. In English contrasts "
+            "such as 'ask not X, ask Y', the second instruction is affirmative even when "
+            "the source omits 'instead'. Translate the repeated verb in both clauses. "
+            "Use a complete Hindi imperative in each clause (e.g., 'यह मत पूछिए ... इसके बजाय पूछिए ...').\n"
+            "- Preserve greetings and direct addresses to the audience, even before the main clause. "
+            "Render spoken transitions naturally (e.g., 'And so' at the start of an address can be 'तो'). "
+            "Use idiomatic forms of address (e.g., 'my fellow Americans' is 'मेरे साथी अमेरिकी नागरिकों'). "
+            "Use natural Hindi words and agreement (e.g., 'your country' is 'आपका देश'; "
+            "'for your own country' is 'अपने देश के लिए').\n"
+            "- Example: 'My fellow citizens, ask not what your city can do for you, ask what you can do for your city.' "
+            "→ 'मेरे साथी नागरिकों, यह मत पूछिए कि आपका शहर आपके लिए क्या कर सकता है। "
+            "इसके बजाय पूछिए कि आप अपने शहर के लिए क्या कर सकते हैं।'\n"
             "- Keep English technical terms and brand names (e.g., PostgreSQL, Next.js, NestJS, FastAPI, FFmpeg) cleanly readable without inventing garbled words.\n"
         )
 
@@ -117,6 +164,7 @@ def build_translation_prompts(
         "- Preserve brand names, product names, numbers, and technical names (e.g., Next.js, NestJS, FastAPI, PostgreSQL, FFmpeg, FFprobe, faster-whisper) accurately.\n"
         "- Never add facts not present in the source and never skip any target segment.\n"
         f"{hindi_guidance}"
+        f"{mixed_guidance}"
         f"{glossary_block}"
         'Return ONLY valid JSON matching: {"translations": [{"segmentIndex": <int>, "translatedText": "<string>"}]}'
     )

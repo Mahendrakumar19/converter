@@ -23,13 +23,66 @@ import {
   ListVideosQueryDto,
 } from './dto/video.dto';
 import { VideosService } from './videos.service';
+import { CreateDubDto, DubbingService } from './dubbing.service';
+import { RenderReviewedDubDto, ReviewedDubbingService } from './reviewed-dubbing.service';
 
 @ApiTags('Videos')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, TenantGuard, PermissionsGuard)
 @Controller('videos')
 export class VideosController {
-  constructor(private readonly videosService: VideosService) {}
+  constructor(
+    private readonly videosService: VideosService,
+    private readonly dubbing: DubbingService,
+    private readonly reviewedDubbing: ReviewedDubbingService,
+  ) {}
+
+  @Get(':id/reviewed-dubs/:target')
+  @RequirePermissions('videos:read')
+  getReviewedDub(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string, @Param('target') target: string) {
+    return this.reviewedDubbing.state(user.organizationId, id, target);
+  }
+
+  @Get(':id/reviewed-dubs/:target/draft')
+  @RequirePermissions('videos:read', 'translations:create')
+  getReviewedDraft(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string, @Param('target') target: string) {
+    return this.reviewedDubbing.draft(user.organizationId, id, target);
+  }
+
+  @Post(':id/reviewed-dubs')
+  @RequirePermissions('videos:read', 'translations:create')
+  renderReviewedDub(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string, @Body() dto: RenderReviewedDubDto) {
+    return this.reviewedDubbing.create(user.organizationId, user.userId, id, dto);
+  }
+
+  @Get(':id/dubs')
+  @RequirePermissions('videos:read')
+  listDubs(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.dubbing.list(user.organizationId, id);
+  }
+
+  @Post(':id/dubs')
+  @RequirePermissions('videos:read', 'translations:create')
+  createDub(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: CreateDubDto,
+  ) {
+    return this.dubbing.create(user.organizationId, user.userId, id, dto);
+  }
+
+  @Get(':id/dubs/:jobId')
+  @RequirePermissions('videos:read')
+  getDub(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('jobId', ParseUUIDPipe) jobId: string,
+  ) {
+    return this.dubbing.status(user.organizationId, id, jobId);
+  }
 
   @Post('upload/initiate')
   @RequirePermissions('videos:upload')

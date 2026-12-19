@@ -6,6 +6,7 @@ from app.api.health import router as health_router
 from app.api.internal_media import router as internal_media_router
 from app.api.internal_transcription import router as internal_transcription_router
 from app.api.internal_translation import router as internal_translation_router
+from app.api.internal_reviewed_dubbing import router as reviewed_dubbing_router
 from app.core.config import get_settings
 from app.core.logging import configure_structured_logging, request_id_ctx
 
@@ -46,6 +47,7 @@ def create_app() -> FastAPI:
     application.include_router(internal_media_router)
     application.include_router(internal_transcription_router)
     application.include_router(internal_translation_router)
+    application.include_router(reviewed_dubbing_router)
     return application
 
 
