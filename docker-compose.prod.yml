@@ -7,3 +7,5 @@ services:
     ports: !reset []
   ai-engine:
     ports: !reset []
+  minio:
+    ports: !reset []
