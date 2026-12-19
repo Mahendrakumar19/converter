@@ -38,7 +38,7 @@ services:
       retries: 5
 
   minio:
-    image: quay.io/minio/minio:RELEASE.2025-02-28T09-55-16Z
+    image: cgr.dev/chainguard/minio:latest
     container_name: loc_minio
     restart: unless-stopped
     command: server /data --console-address ":9001"
