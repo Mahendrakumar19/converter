@@ -870,6 +870,11 @@ export class OrganizationsService {
     return {
       elevenlabsConfigured: Boolean(aiKeys.elevenlabsApiKey?.trim() || process.env.ELEVENLABS_API_KEY?.trim()),
       sarvamConfigured: Boolean(aiKeys.sarvamApiKey?.trim() || process.env.SARVAM_API_KEY?.trim()),
+      openaiConfigured: Boolean(aiKeys.openaiApiKey?.trim() || process.env.OPENAI_API_KEY?.trim()),
+      geminiConfigured: Boolean(aiKeys.geminiApiKey?.trim() || process.env.GEMINI_API_KEY?.trim()),
+      hfConfigured: Boolean(aiKeys.hfToken?.trim() || process.env.HF_TOKEN?.trim()),
+      azureConfigured: Boolean(aiKeys.azureSpeechKey?.trim() || process.env.AZURE_SPEECH_KEY?.trim()),
+      azureSpeechRegion: aiKeys.azureSpeechRegion ?? process.env.AZURE_SPEECH_REGION ?? '',
       indicf5ApiUrl: aiKeys.indicf5ApiUrl ?? process.env.INDICF5_API_URL ?? '',
       reviewedDubbingProvider: aiKeys.reviewedDubbingProvider ?? process.env.REVIEWED_DUBBING_PROVIDER ?? 'auto',
     };
@@ -877,7 +882,17 @@ export class OrganizationsService {
 
   async updateAiKeys(
     organizationId: string,
-    dto: { elevenlabsApiKey?: string; sarvamApiKey?: string; indicf5ApiUrl?: string; reviewedDubbingProvider?: string },
+    dto: {
+      elevenlabsApiKey?: string;
+      sarvamApiKey?: string;
+      openaiApiKey?: string;
+      geminiApiKey?: string;
+      hfToken?: string;
+      azureSpeechKey?: string;
+      azureSpeechRegion?: string;
+      indicf5ApiUrl?: string;
+      reviewedDubbingProvider?: string;
+    },
   ) {
     const org = await this.prisma.organization.findUnique({
       where: { id: organizationId },
@@ -887,6 +902,11 @@ export class OrganizationsService {
     const current = (settings.aiKeys && typeof settings.aiKeys === 'object' ? { ...(settings.aiKeys as Record<string, string>) } : {});
     if (dto.elevenlabsApiKey?.trim()) current.elevenlabsApiKey = dto.elevenlabsApiKey.trim();
     if (dto.sarvamApiKey?.trim()) current.sarvamApiKey = dto.sarvamApiKey.trim();
+    if (dto.openaiApiKey?.trim()) current.openaiApiKey = dto.openaiApiKey.trim();
+    if (dto.geminiApiKey?.trim()) current.geminiApiKey = dto.geminiApiKey.trim();
+    if (dto.hfToken?.trim()) current.hfToken = dto.hfToken.trim();
+    if (dto.azureSpeechKey?.trim()) current.azureSpeechKey = dto.azureSpeechKey.trim();
+    if (dto.azureSpeechRegion !== undefined) current.azureSpeechRegion = dto.azureSpeechRegion.trim();
     if (dto.indicf5ApiUrl !== undefined) current.indicf5ApiUrl = dto.indicf5ApiUrl.trim();
     if (dto.reviewedDubbingProvider?.trim()) current.reviewedDubbingProvider = dto.reviewedDubbingProvider.trim();
     settings.aiKeys = current;

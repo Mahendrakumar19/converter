@@ -1269,6 +1269,11 @@ export const apiClient = {
   getAiKeys(token: string): Promise<{
     elevenlabsConfigured: boolean;
     sarvamConfigured: boolean;
+    openaiConfigured: boolean;
+    geminiConfigured: boolean;
+    hfConfigured: boolean;
+    azureConfigured: boolean;
+    azureSpeechRegion: string;
     indicf5ApiUrl: string;
     reviewedDubbingProvider: string;
   }> {
@@ -1280,12 +1285,22 @@ export const apiClient = {
     payload: {
       elevenlabsApiKey?: string;
       sarvamApiKey?: string;
+      openaiApiKey?: string;
+      geminiApiKey?: string;
+      hfToken?: string;
+      azureSpeechKey?: string;
+      azureSpeechRegion?: string;
       indicf5ApiUrl?: string;
       reviewedDubbingProvider?: string;
     },
   ): Promise<{
     elevenlabsConfigured: boolean;
     sarvamConfigured: boolean;
+    openaiConfigured: boolean;
+    geminiConfigured: boolean;
+    hfConfigured: boolean;
+    azureConfigured: boolean;
+    azureSpeechRegion: string;
     indicf5ApiUrl: string;
     reviewedDubbingProvider: string;
   }> {

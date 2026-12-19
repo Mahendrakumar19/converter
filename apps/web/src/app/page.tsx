@@ -12,7 +12,9 @@ import {
   Shield,
   Upload,
   Users,
+  KeyRound,
 } from 'lucide-react';
+import { AiKeysPanel } from '@/components/AiKeysPanel';
 import { AuditLogViewer } from '@/components/AuditLogViewer';
 import { AuthGate } from '@/components/AuthGate';
 import { GlossaryManager } from '@/components/GlossaryManager';
@@ -321,6 +323,11 @@ export default function DashboardPage() {
       label: 'Security & Retention',
       icon: <Shield className="h-3.5 w-3.5" />,
     });
+    visibleTabs.push({
+      id: 'apikeys',
+      label: 'API Keys',
+      icon: <KeyRound className="h-3.5 w-3.5" />,
+    });
   }
 
   const section = visibleTabs.find(({ id }) => id === activeTab);
@@ -594,6 +601,8 @@ export default function DashboardPage() {
           {activeTab === 'usage' && <UsageDashboard token={token} />}
 
           {activeTab === 'audit' && <AuditLogViewer token={token} />}
+
+          {activeTab === 'apikeys' && <AiKeysPanel token={token} expandedByDefault />}
 
           {activeTab === 'security' && (
             <SecurityRetentionPanel
