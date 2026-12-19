@@ -1265,6 +1265,36 @@ export const apiClient = {
   getObservabilitySummary(token: string): Promise<ObservabilitySummaryResponse> {
     return requestJson('/observability/summary', {}, token);
   },
+
+  getAiKeys(token: string): Promise<{
+    elevenlabsConfigured: boolean;
+    sarvamConfigured: boolean;
+    indicf5ApiUrl: string;
+    reviewedDubbingProvider: string;
+  }> {
+    return requestJson('/organizations/ai-keys', {}, token);
+  },
+
+  updateAiKeys(
+    token: string,
+    payload: {
+      elevenlabsApiKey?: string;
+      sarvamApiKey?: string;
+      indicf5ApiUrl?: string;
+      reviewedDubbingProvider?: string;
+    },
+  ): Promise<{
+    elevenlabsConfigured: boolean;
+    sarvamConfigured: boolean;
+    indicf5ApiUrl: string;
+    reviewedDubbingProvider: string;
+  }> {
+    return requestJson(
+      '/organizations/ai-keys',
+      { method: 'PATCH', body: JSON.stringify(payload) },
+      token,
+    );
+  },
 };
 
 export function uploadFileWithProgress(

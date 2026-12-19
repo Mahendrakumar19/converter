@@ -11,7 +11,7 @@ interface AiKeysState {
   reviewedDubbingProvider: string;
 }
 
-export function AiKeysPanel() {
+export function AiKeysPanel({ token }: { token: string }) {
   const [open, setOpen] = useState(false);
   const [status, setStatus] = useState<AiKeysState | null>(null);
   const [elevenlabsApiKey, setElevenlabsApiKey] = useState('');
@@ -22,29 +22,27 @@ export function AiKeysPanel() {
   const [message, setMessage] = useState('');
 
   useEffect(() => {
+    if (!token) return;
     apiClient
-      .request<AiKeysState>('/organizations/ai-keys')
+      .getAiKeys(token)
       .then((res) => {
         setStatus(res);
         setIndicf5ApiUrl(res.indicf5ApiUrl || '');
         setProvider(res.reviewedDubbingProvider || 'auto');
       })
       .catch(() => {});
-  }, []);
+  }, [token]);
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
     setMessage('');
     try {
-      const updated = await apiClient.request<AiKeysState>('/organizations/ai-keys', {
-        method: 'PATCH',
-        body: JSON.stringify({
-          ...(elevenlabsApiKey.trim() ? { elevenlabsApiKey: elevenlabsApiKey.trim() } : {}),
-          ...(sarvamApiKey.trim() ? { sarvamApiKey: sarvamApiKey.trim() } : {}),
-          indicf5ApiUrl: indicf5ApiUrl.trim(),
-          reviewedDubbingProvider: provider,
-        }),
+      const updated = await apiClient.updateAiKeys(token, {
+        ...(elevenlabsApiKey.trim() ? { elevenlabsApiKey: elevenlabsApiKey.trim() } : {}),
+        ...(sarvamApiKey.trim() ? { sarvamApiKey: sarvamApiKey.trim() } : {}),
+        indicf5ApiUrl: indicf5ApiUrl.trim(),
+        reviewedDubbingProvider: provider,
       });
       setStatus(updated);
       setElevenlabsApiKey('');

@@ -27,7 +27,7 @@ export function DubbingWorkspace(props: ComponentProps<typeof DubbingStudio>) {
   return (
     <section className="studio-panel overflow-hidden">
       <div className="p-4 pb-0 sm:px-5">
-        <AiKeysPanel />
+        <AiKeysPanel token={props.token} />
       </div>
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 bg-slate-950/45 p-4 sm:px-5">
         <h2 className="flex items-center gap-2.5 text-lg font-semibold tracking-tight text-foreground">
