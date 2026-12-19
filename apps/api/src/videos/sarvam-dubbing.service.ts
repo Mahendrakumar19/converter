@@ -37,7 +37,7 @@ export class SarvamDubbingService {
         voice_cloning: true,
         disable_watermark: true,
         num_speakers: speakerCount,
-        export_options: ['video', 'audio', 'srt'],
+        export_options: ['audio', 'srt'],
         job_name: name,
       },
     );
@@ -113,7 +113,7 @@ export class SarvamDubbingService {
         formats.has(item.export_type),
     );
     return {
-      pending: [...formats].some(
+      pending: ['audio', 'srt'].some(
         (format) =>
           !entries.some(
             (item) =>

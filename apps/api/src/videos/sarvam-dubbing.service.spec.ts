@@ -48,7 +48,7 @@ describe('SarvamDubbingService', () => {
       voice_cloning: true,
       disable_watermark: true,
       num_speakers: 2,
-      export_options: ['video', 'audio', 'srt'],
+      export_options: ['audio', 'srt'],
       job_name: 'source.mp4',
     });
     const [signedUpload, upload] = fetchSpy.mock.calls[1];

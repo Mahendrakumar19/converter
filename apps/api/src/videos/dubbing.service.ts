@@ -6,6 +6,7 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { DubbingJob, Prisma } from '@prisma/client';
+import { ConfigService } from '@nestjs/config';
 import { Equals, IsInt, IsString, Min } from 'class-validator';
 import { PrismaService } from '../prisma/prisma.service';
 import { StorageService } from '../storage/storage.service';
@@ -86,10 +87,13 @@ export class CreateDubDto {
 
 @Injectable()
 export class DubbingService {
+  private readonly assembling = new Set<string>();
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly storage: StorageService,
     private readonly sarvam: SarvamDubbingService,
+    private readonly config: ConfigService,
   ) {}
 
   async list(organizationId: string, videoId: string) {
@@ -260,6 +264,7 @@ export class DubbingService {
         mediaAssetId: videoId,
         mediaAsset: { organizationId },
       },
+      include: { mediaAsset: { select: { originalStorageKey: true, storageBucket: true } } },
     });
     if (!job) throw new NotFoundException('Dubbing job not found.');
     const info = this.summary(job);
@@ -282,31 +287,70 @@ export class DubbingService {
         SOURCE_CODES[job.target],
       );
       const cleanKey = `organizations/${organizationId}/automatic-dubs/${job.id}/${encodeURIComponent(job.providerId)}/video.mp4`;
-      if (exports.downloads.some(({ format }) => format === 'video')) {
-        const clean = await this.storage.headObject(cleanKey).catch(() => null);
-        if (clean?.exists) {
-          const { url } = await this.storage.createPresignedDownloadUrl(cleanKey);
-          exports.downloads = exports.downloads.map((entry) =>
-            entry.format === 'video' ? { ...entry, url } : entry,
-          );
-        }
+      const downloads = exports.downloads.filter(({ format }) => format !== 'video');
+      const audio = downloads.find(({ format }) => format === 'audio');
+      const clean = await this.storage.headObject(cleanKey);
+      if (clean.exists) {
+        const { url } = await this.storage.createPresignedDownloadUrl(cleanKey);
+        downloads.unshift({ format: 'video', url });
+      } else if (audio) {
+        this.assembleVideo(cleanKey, job.mediaAsset, audio.url);
       }
-      const status = exports.pending
+      const status = exports.pending || (audio && !clean.exists)
         ? 'EXPORTING'
-        : exports.downloads.length
+        : clean.exists
           ? 'COMPLETED'
           : 'FAILED';
       await this.prisma.dubbingJob.updateMany({
         where: { id: job.id, providerId: job.providerId },
         data: { status },
       });
-      return { ...info, status, downloads: exports.downloads };
+      return { ...info, status, downloads };
     }
     return {
       ...info,
       status: remote.status === 'in_progress' ? 'PROCESSING' : 'QUEUED',
       progress: remote.progress,
     };
+  }
+
+  private assembleVideo(
+    key: string,
+    asset: { originalStorageKey: string; storageBucket: string },
+    audioUrl: string,
+  ) {
+    if (this.assembling.has(key)) return;
+    this.assembling.add(key);
+    void this.requestMux(key, asset, audioUrl).then(
+      () => this.assembling.delete(key),
+      () => { setTimeout(() => this.assembling.delete(key), 30_000).unref(); },
+    );
+  }
+
+  private async requestMux(
+    key: string,
+    asset: { originalStorageKey: string; storageBucket: string },
+    audioUrl: string,
+  ) {
+    const response = await fetch(
+      `${this.config.getOrThrow<string>('aiEngine.url')}/internal/reviewed-dubbing/mux-automatic`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Internal-Token': this.config.getOrThrow<string>('aiEngine.internalToken'),
+        },
+        body: JSON.stringify({
+          bucket: asset.storageBucket,
+          video_key: asset.originalStorageKey,
+          audio_url: audioUrl,
+          output_key: key,
+        }),
+        signal: AbortSignal.timeout(30 * 60_000),
+      },
+    );
+    await response.body?.cancel();
+    if (!response.ok) throw new Error('Automatic dub assembly failed');
   }
 
   private summary(job: DubbingJob) {

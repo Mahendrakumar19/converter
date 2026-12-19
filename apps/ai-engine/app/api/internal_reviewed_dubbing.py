@@ -7,6 +7,8 @@ import subprocess
 from tempfile import TemporaryDirectory
 from uuid import uuid4
 import wave
+from urllib.parse import urlsplit
+from concurrent.futures import ThreadPoolExecutor
 
 from fastapi import APIRouter, Depends, HTTPException
 import httpx
@@ -46,6 +48,85 @@ class RenderRequest(BaseModel):
     language: str
     duration: float = Field(gt=0)
     cues: list[Cue] = Field(min_length=1)
+
+
+class AutomaticMuxRequest(BaseModel):
+    bucket: str
+    video_key: str
+    audio_url: str
+    output_key: str
+
+
+def _download_dub_audio(url: str, destination: Path) -> None:
+    address = urlsplit(url)
+    host = address.hostname or ""
+    if (
+        address.scheme != "https"
+        or not (host in {"saas-prod-studio-app.s3.amazonaws.com", "api.sarvam.ai"}
+                or host.endswith(".blob.core.windows.net"))
+        or address.username or address.password or address.port not in (None, 443)
+    ):
+        raise HTTPException(400, "Unexpected Sarvam export address.")
+
+    with httpx.Client(timeout=15, follow_redirects=False, trust_env=False) as client:
+        with client.stream("GET", url, headers={"Range": "bytes=0-0"}) as first:
+            first.raise_for_status()
+            if first.status_code == 200:
+                with destination.open("wb") as output:
+                    for data in first.iter_bytes():
+                        output.write(data)
+                return
+            size = int(first.headers["content-range"].rsplit("/", 1)[1])
+            first.read()
+
+        chunk = 256 * 1024
+
+        def fetch_range(start: int) -> bytes:
+            end = min(start + chunk, size) - 1
+            for attempt in range(3):
+                try:
+                    response = client.get(url, headers={"Range": f"bytes={start}-{end}"})
+                    response.raise_for_status()
+                    if response.headers.get("content-range") != f"bytes {start}-{end}/{size}" or len(response.content) != end - start + 1:
+                        raise ValueError("Invalid Sarvam audio range.")
+                    return response.content
+                except (httpx.HTTPError, ValueError):
+                    if attempt == 2:
+                        raise
+            raise RuntimeError("Unreachable range retry state.")
+
+        with destination.open("wb") as output, ThreadPoolExecutor(max_workers=8) as pool:
+            starts = range(0, size, chunk)
+            for index in range(0, len(starts), 8):
+                for data in pool.map(fetch_range, starts[index:index + 8]):
+                    output.write(data)
+
+
+@router.post("/mux-automatic")
+def mux_automatic(payload: AutomaticMuxRequest, settings: Settings = Depends(get_settings)) -> dict:
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg:
+        raise HTTPException(503, "FFmpeg is unavailable for dubbing.")
+    settings.temp_path.mkdir(parents=True, exist_ok=True)
+    storage = S3StorageClient(settings)
+    try:
+        with TemporaryDirectory(prefix="automatic-dub-", dir=settings.temp_path) as temp:
+            original, audio, video = (Path(temp) / name for name in ("original", "dub.wav", "dub.mp4"))
+            storage.download_to_file(payload.bucket, payload.video_key, original)
+            _download_dub_audio(payload.audio_url, audio)
+            subprocess.run(
+                [ffmpeg, "-nostdin", "-loglevel", "error", "-y", "-i", str(original), "-i", str(audio),
+                 "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k",
+                 "-movflags", "+faststart", str(video)],
+                check=True, capture_output=True, timeout=settings.ffmpeg_timeout_seconds,
+            )
+            storage.upload_file(video, payload.bucket, payload.output_key, "video/mp4")
+    except HTTPException:
+        raise
+    except Exception as exc:
+        logger.warning("Automatic dub assembly failed (%s)", type(exc).__name__)
+        raise HTTPException(502, "Could not assemble the dubbed video from its audio export.") from exc
+    return {"status": "completed"}
     elevenlabs_api_key: str | None = None
     sarvam_api_key: str | None = None
     indicf5_api_url: str | None = None
